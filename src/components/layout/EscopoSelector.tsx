@@ -24,13 +24,14 @@ export function escopoGrupo(tenantId: number): string {
 }
 
 export function useEscopoFilial() {
-  const [codigo, setCodigo] = useState<string>('')
-
-  useEffect(() => {
+  // Lazy init síncrono — evita double-fetch (todas as lojas → escopo salvo)
+  const [codigo, setCodigo] = useState<string>(() => {
     try {
-      setCodigo(localStorage.getItem(STORAGE_KEY) ?? '')
-    } catch { /* ignore */ }
-  }, [])
+      return localStorage.getItem(STORAGE_KEY) ?? ''
+    } catch {
+      return ''
+    }
+  })
 
   const setEscopo = useCallback((cod: string) => {
     setCodigo(cod)

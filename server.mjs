@@ -45,7 +45,18 @@ function contentType(filePath) {
 
 function sendFile(res, filePath) {
   const stream = fs.createReadStream(filePath)
-  res.writeHead(200, { 'Content-Type': contentType(filePath) })
+  const ext = path.extname(filePath).toLowerCase()
+  const isAsset = filePath.includes(`${path.sep}assets${path.sep}`)
+  const isHtml = ext === '.html'
+  const headers = {
+    'Content-Type': contentType(filePath),
+  }
+  if (isAsset) {
+    headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+  } else if (isHtml) {
+    headers['Cache-Control'] = 'no-cache'
+  }
+  res.writeHead(200, headers)
   stream.pipe(res)
   stream.on('error', () => {
     if (!res.headersSent) res.writeHead(500).end('erro ao ler arquivo')

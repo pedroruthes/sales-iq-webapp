@@ -66,8 +66,9 @@ export function Topbar({ titulo, breadcrumb }: {
       const { data } = await axios.get('/api/alertas')
       return data
     },
-    staleTime: 0,
+    staleTime: 1000 * 60 * 5,
     refetchInterval: 1000 * 60 * 10,
+    refetchOnWindowFocus: false,
   })
 
   const perfil = (session?.user as { perfil?: string } | undefined)?.perfil ?? ''

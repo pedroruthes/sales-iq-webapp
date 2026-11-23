@@ -70,24 +70,11 @@ function LojasPageInner() {
   const { data: aniversariantes } = useAniversariantes(filiaisLoja, 'semana')
 
   const hasScope = filiaisLoja.length > 0
+  // Só bloqueia pelos KPIs da loja — gráficos/estoque/clientes carregam progressivo
   const loading = useContentLoading({
     filiaisLoading: lFiliais,
     filiaisQuery: filiaisLoja,
-    waiting: hasScope
-      ? [
-          kpis === undefined,
-          kpisAnt === undefined,
-          kpisRede === undefined,
-          fatDiario === undefined,
-          volHora === undefined,
-          vendedores === undefined,
-          abc === undefined,
-          parados === undefined,
-          giro === undefined,
-          resumoClientes === undefined,
-          aniversariantes === undefined,
-        ]
-      : [],
+    waiting: hasScope ? [kpis === undefined] : [],
   })
 
   const kpi = kpis?.[0]

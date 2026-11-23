@@ -1,89 +1,112 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useSession, signOut } from '@/lib/next-auth-react'
 import axios from 'axios'
 
 const STORAGE_KEY = 'salesiq_session_token'
-const CHECK_INTERVAL = 30 * 1000 // verificar a cada 30 segundos
+const CHECK_INTERVAL = 30 * 1000
+
+/** Persiste entre remounts do layout (troca de rota). */
+let sessaoRegistradaGlobal = false
+let tokenGlobal: string | null = null
+/** Evita múltiplos intervals quando AppShell + DashboardLayout montam juntos. */
+let intervalListeners = 0
+let sharedInterval: ReturnType<typeof setInterval> | null = null
 
 export function useSessaoUnica() {
   const { data: session, status } = useSession()
-  const tokenRef = useRef<string | null>(null)
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const registrado = useRef(false)
+  const tokenRef = useRef<string | null>(tokenGlobal)
 
   // Registrar sessão após login
   useEffect(() => {
-    if (status !== 'authenticated' || !session?.user || registrado.current) return
-    registrado.current = true
+    if (status !== 'authenticated' || !session?.user || sessaoRegistradaGlobal) return
+    sessaoRegistradaGlobal = true
 
     const registrar = async () => {
       try {
         const tokenSalvo = localStorage.getItem(STORAGE_KEY)
 
-        // Se já tem token, verificar se ainda é válido
         if (tokenSalvo) {
           const r = await axios.get('/api/sessao', {
-            headers: { 'x-session-token': tokenSalvo }
+            headers: { 'x-session-token': tokenSalvo },
           })
           if (r.data.valida) {
             tokenRef.current = tokenSalvo
+            tokenGlobal = tokenSalvo
             return
           }
         }
 
-        // Registrar nova sessão
         const r = await axios.post('/api/sessao', {})
         if (r.data.token) {
           tokenRef.current = r.data.token
+          tokenGlobal = r.data.token
           localStorage.setItem(STORAGE_KEY, r.data.token)
         }
       } catch (e: any) {
-        // Se 409 = já logado em outro lugar mas veio de refresh — forçar
         if (e?.response?.status === 409) {
           try {
             const r = await axios.post('/api/sessao', { forcar: true })
             if (r.data.token) {
               tokenRef.current = r.data.token
+              tokenGlobal = r.data.token
               localStorage.setItem(STORAGE_KEY, r.data.token)
             }
-          } catch {}
+          } catch { /* ignore */ }
         }
       }
     }
 
-    registrar()
+    void registrar()
   }, [status, session])
 
-  // Verificar periodicamente
+  // Verificar periodicamente (pausa com aba oculta; 1 interval compartilhado)
   useEffect(() => {
     if (status !== 'authenticated') return
 
     const verificar = async () => {
-      const token = tokenRef.current ?? localStorage.getItem(STORAGE_KEY)
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      const token = tokenRef.current ?? tokenGlobal ?? localStorage.getItem(STORAGE_KEY)
       if (!token) return
 
       try {
         const r = await axios.get('/api/sessao', {
-          headers: { 'x-session-token': token }
+          headers: { 'x-session-token': token },
         })
         if (!r.data.valida && r.data.motivo === 'sessao_invalida') {
           localStorage.removeItem(STORAGE_KEY)
+          tokenGlobal = null
+          sessaoRegistradaGlobal = false
           await signOut({ callbackUrl: '/login?motivo=sessao_expirada' })
         }
-      } catch {}
+      } catch { /* ignore */ }
     }
 
-    intervalRef.current = setInterval(verificar, CHECK_INTERVAL)
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
+    intervalListeners += 1
+    if (!sharedInterval) {
+      sharedInterval = setInterval(verificar, CHECK_INTERVAL)
+    }
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void verificar()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      intervalListeners = Math.max(0, intervalListeners - 1)
+      document.removeEventListener('visibilitychange', onVis)
+      if (intervalListeners === 0 && sharedInterval) {
+        clearInterval(sharedInterval)
+        sharedInterval = null
+      }
+    }
   }, [status])
 
   // Limpar sessão ao deslogar
   useEffect(() => {
     if (status === 'unauthenticated') {
-      try { axios.delete('/api/sessao') } catch {}
+      try { void axios.delete('/api/sessao') } catch { /* ignore */ }
       localStorage.removeItem(STORAGE_KEY)
       tokenRef.current = null
-      registrado.current = false
+      tokenGlobal = null
+      sessaoRegistradaGlobal = false
     }
   }, [status])
 }

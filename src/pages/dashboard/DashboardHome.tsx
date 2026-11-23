@@ -37,17 +37,10 @@ export default function DashboardPage() {
   const { data: fatDiario } = useFaturamentoDiario(filiaisAtivas, periodo.inicio, periodo.fim)
 
   const hasScope = filiaisAtivas.length > 0
+  // Só bloqueia a página pelos KPIs principais — resto carrega progressivo
   const loading = useContentLoading({
     filiaisQuery: filiaisAtivas,
-    waiting: hasScope
-      ? [
-          kpisAt === undefined,
-          kpisAnt === undefined,
-          vendedores === undefined,
-          giroGrupos === undefined,
-          fatDiario === undefined,
-        ]
-      : [],
+    waiting: hasScope ? [kpisAt === undefined] : [],
   })
 
   const hoje = new Date()

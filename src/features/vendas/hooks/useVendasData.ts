@@ -35,7 +35,7 @@ export function useFaturamentoDiario(filiais: string[], inicio: Date, fim: Date)
 
 export function useComparativo(filiais: string[], dIA: Date, dFA: Date, dIAnt: Date, dFAnt: Date) {
   return useQuery({
-    queryKey: ['comparativo', filiais, formatDate(dIA), formatDate(dIAnt)],
+    queryKey: ['comparativo', filiais.join(','), formatDate(dIA), formatDate(dFA), formatDate(dIAnt), formatDate(dFAnt)],
     queryFn: async () => {
       const { data } = await axios.get(`/api/vendas/comparativo?${qs({ filiais: filiais.join(','), dIA, dFA, dIAnt, dFAnt })}`)
       return data.data

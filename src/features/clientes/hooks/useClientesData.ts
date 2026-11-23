@@ -8,7 +8,7 @@ const bp = (filiais: string[], inicio: Date, fim: Date) => ({
 
 export function useClientesResumo(filiais: string[], inicio: Date, fim: Date) {
   return useQuery({
-    queryKey: ['clientes-resumo', filiais, formatDate(inicio)],
+    queryKey: ['clientes-resumo', filiais.join(','), formatDate(inicio), formatDate(fim)],
     queryFn:  async () => { const { data } = await axios.get('/api/clientes/resumo', { params: bp(filiais, inicio, fim) }); return data.data },
     enabled: filiais.length > 0, staleTime: 1000 * 60 * 5,
   })
@@ -16,7 +16,7 @@ export function useClientesResumo(filiais: string[], inicio: Date, fim: Date) {
 
 export function useAniversariantes(filiais: string[], janela: 'hoje'|'semana'|'mes' = 'semana') {
   return useQuery({
-    queryKey: ['aniversariantes', filiais, janela],
+    queryKey: ['aniversariantes', filiais.join(','), janela],
     queryFn:  async () => { const { data } = await axios.get('/api/clientes/aniversariantes', { params: { filiais: filiais.join(','), janela } }); return data.data },
     enabled: filiais.length > 0, staleTime: 1000 * 60 * 10,
   })
@@ -32,7 +32,7 @@ export function useClientesDormentes(filiais: string[], diasMin = 60, diasMax = 
 
 export function useRankingClientes(filiais: string[], inicio: Date, fim: Date) {
   return useQuery({
-    queryKey: ['ranking-clientes', filiais, formatDate(inicio)],
+    queryKey: ['ranking-clientes', filiais.join(','), formatDate(inicio), formatDate(fim)],
     queryFn:  async () => { const { data } = await axios.get('/api/clientes/ranking', { params: bp(filiais, inicio, fim) }); return data.data },
     enabled: filiais.length > 0, staleTime: 1000 * 60 * 5,
   })
@@ -40,7 +40,7 @@ export function useRankingClientes(filiais: string[], inicio: Date, fim: Date) {
 
 export function useSemVinculo(filiais: string[], inicio: Date, fim: Date) {
   return useQuery({
-    queryKey: ['sem-vinculo', filiais, formatDate(inicio)],
+    queryKey: ['sem-vinculo', filiais.join(','), formatDate(inicio), formatDate(fim)],
     queryFn:  async () => { const { data } = await axios.get('/api/vendedores/semvinculo', { params: bp(filiais, inicio, fim) }); return data.data },
     enabled: filiais.length > 0, staleTime: 1000 * 60 * 5,
   })

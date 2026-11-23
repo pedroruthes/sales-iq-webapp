@@ -57,17 +57,11 @@ export default function ClientesPage() {
   const { data: semVin }        = useSemVinculo(filiaisQuery, periodo.inicio, periodo.fim)
 
   const hasScope = filiaisQuery.length > 0
+  // Só bloqueia pelo resumo — listas abaixo da dobra carregam progressivo
   const loading = useContentLoading({
     filiaisLoading: lFiliais,
     filiaisQuery,
-    waiting: hasScope
-      ? [
-          resumo === undefined,
-          dormentes === undefined,
-          ranking === undefined,
-          semVin === undefined,
-        ]
-      : [],
+    waiting: hasScope ? [resumo === undefined] : [],
   })
 
   if (error) return <DashboardLayout titulo="Clientes"><ErrorBox /></DashboardLayout>

@@ -37,19 +37,11 @@ export default function VendasPage() {
   const { data: heatmap }        = useHeatmap(filiaisQuery, periodo.inicio, periodo.fim)
 
   const hasScope = filiaisQuery.length > 0
+  // Só bloqueia pelos KPIs — gráficos secundários carregam progressivo
   const loading = useContentLoading({
     filiaisLoading: lFiliais,
     filiaisQuery,
-    waiting: hasScope
-      ? [
-          kpis === undefined,
-          fatDiario === undefined,
-          comparativo === undefined,
-          distPA === undefined,
-          volHora === undefined,
-          heatmap === undefined,
-        ]
-      : [],
+    waiting: hasScope ? [kpis === undefined] : [],
   })
 
   if (error) return <DashboardLayout titulo="Vendas"><ErrorBox /></DashboardLayout>

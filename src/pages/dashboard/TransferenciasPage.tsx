@@ -32,6 +32,7 @@ const ABAS = [
 ]
 
 function CardTransferencia({ t, onAction, perfil }: { t: any; onAction: (id: number, action: string) => void; perfil: string }) {
+  const [itensAbertos, setItensAbertos] = useState(false)
   const status = t.STATUS as Status
   const cfg    = STATUS_CONFIG[status] ?? STATUS_CONFIG.sugerida
   const Icon   = cfg.icon
@@ -110,12 +111,20 @@ function CardTransferencia({ t, onAction, perfil }: { t: any; onAction: (id: num
         </div>
       )}
 
-      {/* Itens sempre visíveis */}
+      {/* Itens sob demanda — evita N+1 ao listar transferências */}
       <div className="px-4 py-3 bg-[var(--bg-subtle)] border-b border-[var(--border)]">
-        <div className="text-[12px] text-[var(--ink-ghost)] uppercase tracking-wide font-medium mb-2">
-          Itens da ocorrência
-        </div>
-        <ItensTransferencia idTransferencia={t.ID} />
+        <button
+          type="button"
+          onClick={() => setItensAbertos((v) => !v)}
+          className="text-[12px] text-[var(--ink-ghost)] uppercase tracking-wide font-medium mb-0 hover:text-[var(--acc)] transition-colors"
+        >
+          {itensAbertos ? '▾' : '▸'} Itens da ocorrência ({t.QTD_ITENS ?? 0})
+        </button>
+        {itensAbertos && (
+          <div className="mt-2">
+            <ItensTransferencia idTransferencia={t.ID} />
+          </div>
+        )}
       </div>
 
       {/* Ações */}

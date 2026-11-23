@@ -1,9 +1,9 @@
-
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { usePathname } from '@/lib/navigation'
 import { useSessaoUnica } from '@/hooks/useSessaoUnica'
 import { Topbar } from './Topbar'
 import { Sidebar } from './Sidebar'
+import { useLayoutMeta } from './LayoutMetaContext'
 import { PageHeader, PageLoading } from '@/components/ui'
 import { breadcrumbFor, type Crumb } from '@/lib/breadcrumbs'
 import { cn } from '@/lib/utils'
@@ -47,14 +47,37 @@ export function DashboardLayout({
   loading = false,
   loadingLabel,
 }: Props) {
-  useSessaoUnica()
   const pathname = usePathname()
+  const { inShell, setMeta } = useLayoutMeta()
+  // Fallback se a página for usada fora do AppShell (ex.: testes)
+  useSessaoUnica()
 
   const crumbs = breadcrumb?.length
     ? breadcrumb
     : breadcrumbFor(pathname, breadcrumbExtra)
 
+  useEffect(() => {
+    if (!inShell) return
+    setMeta({ titulo, breadcrumb: crumbs })
+  }, [inShell, titulo, crumbs, setMeta])
+
   const body = loading ? <PageLoading label={loadingLabel} /> : children
+
+  const content = bare ? (
+    body
+  ) : (
+    <div className={cn('page-content', maxWidth)}>
+      {!hideHeader && titulo && (
+        <PageHeader title={titulo} subtitle={subtitulo} actions={loading ? undefined : actions} />
+      )}
+      {body}
+    </div>
+  )
+
+  // Dentro do AppShell: só o conteúdo da página (Topbar/Sidebar já montados)
+  if (inShell) {
+    return content
+  }
 
   return (
     <div className="flex flex-col h-screen bg-[var(--bg-page)] overflow-hidden">
@@ -62,16 +85,7 @@ export function DashboardLayout({
       <div className="flex flex-1 overflow-hidden min-h-0">
         <Sidebar />
         <main className="flex-1 overflow-y-auto bg-[var(--bg-page)] min-w-0">
-          {bare ? (
-            body
-          ) : (
-            <div className={cn('page-content', maxWidth)}>
-              {!hideHeader && titulo && (
-                <PageHeader title={titulo} subtitle={subtitulo} actions={loading ? undefined : actions} />
-              )}
-              {body}
-            </div>
-          )}
+          {content}
         </main>
       </div>
     </div>
