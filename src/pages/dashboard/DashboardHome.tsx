@@ -28,8 +28,12 @@ export default function DashboardPage() {
   const periodoAnt = calcularPeriodoAnterior(periodo.inicio, periodo.fim, 'mesmo_periodo')
 
   const codigoVendedor = user.isVendedora ? user.codigoVendedor : undefined
-  const { data: kpisAt, error } = useKPIsFilial(filiaisAtivas, periodo.inicio, periodo.fim, codigoVendedor)
-  const { data: kpisAnt } = useKPIsFilial(filiaisAtivas, periodoAnt.inicio, periodoAnt.fim)
+  const { data: kpisAt, isFetching: fetchingKpis, error } = useKPIsFilial(
+    filiaisAtivas, periodo.inicio, periodo.fim, codigoVendedor
+  )
+  const { data: kpisAnt, isFetching: fetchingKpisAnt } = useKPIsFilial(
+    filiaisAtivas, periodoAnt.inicio, periodoAnt.fim
+  )
 
   const filiaisTop = filiaisAtivas.slice(0, 5)
   const { data: vendedores } = useVendedoresRede(filiaisTop, periodo.inicio, periodo.fim)
@@ -37,10 +41,10 @@ export default function DashboardPage() {
   const { data: fatDiario } = useFaturamentoDiario(filiaisAtivas, periodo.inicio, periodo.fim)
 
   const hasScope = filiaisAtivas.length > 0
-  // Só bloqueia a página pelos KPIs principais — resto carrega progressivo
+  // Skeleton no 1º load e ao trocar loja/período (isFetching)
   const loading = useContentLoading({
     filiaisQuery: filiaisAtivas,
-    waiting: hasScope ? [kpisAt === undefined] : [],
+    waiting: hasScope ? [kpisAt === undefined || fetchingKpis || fetchingKpisAnt] : [],
   })
 
   const hoje = new Date()

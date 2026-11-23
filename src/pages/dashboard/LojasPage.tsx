@@ -57,7 +57,9 @@ function LojasPageInner() {
   })
 
   // Dados da loja
-  const { data: kpis, error } = useKPIsFilial(filiaisLoja, periodo.inicio, periodo.fim)
+  const { data: kpis, isFetching: fetchingKpis, error } = useKPIsFilial(
+    filiaisLoja, periodo.inicio, periodo.fim
+  )
   const { data: kpisAnt }      = useKPIsFilial(filiaisLoja, periodoAnt.inicio, periodoAnt.fim)
   const { data: kpisRede }     = useKPIsFilial(user.filiais, periodo.inicio, periodo.fim)
   const { data: fatDiario }    = useFaturamentoDiario(filiaisLoja, periodo.inicio, periodo.fim)
@@ -70,11 +72,10 @@ function LojasPageInner() {
   const { data: aniversariantes } = useAniversariantes(filiaisLoja, 'semana')
 
   const hasScope = filiaisLoja.length > 0
-  // Só bloqueia pelos KPIs da loja — gráficos/estoque/clientes carregam progressivo
   const loading = useContentLoading({
     filiaisLoading: lFiliais,
     filiaisQuery: filiaisLoja,
-    waiting: hasScope ? [kpis === undefined] : [],
+    waiting: hasScope ? [kpis === undefined || fetchingKpis] : [],
   })
 
   const kpi = kpis?.[0]

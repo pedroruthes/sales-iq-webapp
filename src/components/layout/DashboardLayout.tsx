@@ -4,7 +4,7 @@ import { useSessaoUnica } from '@/hooks/useSessaoUnica'
 import { Topbar } from './Topbar'
 import { Sidebar } from './Sidebar'
 import { useLayoutMeta } from './LayoutMetaContext'
-import { PageHeader, PageLoading } from '@/components/ui'
+import { PageHeader, PageSkeleton } from '@/components/ui'
 import { breadcrumbFor, type Crumb } from '@/lib/breadcrumbs'
 import { cn } from '@/lib/utils'
 
@@ -29,7 +29,7 @@ interface Props {
   hideHeader?: boolean
   /** Conteúdo sem o wrapper page-content (casos especiais como lojas com sidebar) */
   bare?: boolean
-  /** Enquanto true, mantém shell e troca o corpo por PageLoading */
+  /** Enquanto true, mantém shell/filtros e troca o corpo por skeleton */
   loading?: boolean
   loadingLabel?: string
 }
@@ -61,14 +61,14 @@ export function DashboardLayout({
     setMeta({ titulo, breadcrumb: crumbs })
   }, [inShell, titulo, crumbs, setMeta])
 
-  const body = loading ? <PageLoading label={loadingLabel} /> : children
+  const body = loading ? <PageSkeleton label={loadingLabel ?? 'Carregando…'} /> : children
 
   const content = bare ? (
     body
   ) : (
     <div className={cn('page-content', maxWidth)}>
       {!hideHeader && titulo && (
-        <PageHeader title={titulo} subtitle={subtitulo} actions={loading ? undefined : actions} />
+        <PageHeader title={titulo} subtitle={subtitulo} actions={actions} />
       )}
       {body}
     </div>

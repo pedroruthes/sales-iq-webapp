@@ -4,7 +4,7 @@ import { Suspense, lazy, useState } from 'react'
 import { AuthProvider } from '@/auth/AuthContext'
 import { RedirectIfAuth, RequireAuth } from '@/auth/RequireAuth'
 import { AppShell } from '@/components/layout/AppShell'
-import { PageLoading } from '@/components/ui'
+import { PageSkeleton } from '@/components/ui'
 import LoginPage from '@/pages/LoginPage'
 
 const DashboardHome = lazy(() => import('@/pages/dashboard/DashboardHome'))
@@ -34,7 +34,17 @@ const AdminIndicadoresPage = lazy(() => import('@/pages/dashboard/AdminIndicador
 const AdminSincronizacaoPage = lazy(() => import('@/pages/dashboard/AdminSincronizacaoPage'))
 
 function LazyPage({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<PageLoading label="Carregando…" />}>{children}</Suspense>
+  return (
+    <Suspense
+      fallback={
+        <div className="page-content">
+          <PageSkeleton />
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  )
 }
 
 export default function App() {

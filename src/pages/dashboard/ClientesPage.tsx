@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { DashboardLayout }          from '@/components/layout'
-import { ErrorBox, FiltroBar, Card, type Periodo } from '@/components/ui'
+import { ErrorBox, FiltroBar, type Periodo } from '@/components/ui'
 import { Aniversariantes }          from '@/features/clientes/components/Aniversariantes'
 import { ClientesDormentes }        from '@/features/clientes/components/ClientesDormentes'
 import { RankingClientes }          from '@/features/clientes/components/RankingClientes'
@@ -47,8 +47,10 @@ export default function ClientesPage() {
   const filiaisQuery = filiaisAtivas
   const filialAtual  = filiais?.find(f => f.COD_FILIAL === filialSel)
 
-  const { data: resumo, error } = useClientesResumo(filiaisQuery, periodo.inicio, periodo.fim)
-  const { data: dormentes }     = useClientesDormentes(
+  const { data: resumo, isFetching: fetchingResumo, error } = useClientesResumo(
+    filiaisQuery, periodo.inicio, periodo.fim
+  )
+  const { data: dormentes, isFetching: fetchingDormentes } = useClientesDormentes(
     filiaisQuery,
     diasRange.diasMin,
     diasRange.diasMax
@@ -57,11 +59,12 @@ export default function ClientesPage() {
   const { data: semVin }        = useSemVinculo(filiaisQuery, periodo.inicio, periodo.fim)
 
   const hasScope = filiaisQuery.length > 0
-  // Só bloqueia pelo resumo — listas abaixo da dobra carregam progressivo
   const loading = useContentLoading({
     filiaisLoading: lFiliais,
     filiaisQuery,
-    waiting: hasScope ? [resumo === undefined] : [],
+    waiting: hasScope
+      ? [resumo === undefined || fetchingResumo || fetchingDormentes]
+      : [],
   })
 
   if (error) return <DashboardLayout titulo="Clientes"><ErrorBox /></DashboardLayout>
@@ -102,6 +105,7 @@ export default function ClientesPage() {
             )}
           </div>
           <FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />
+          <DiasSemCompraFilter value={diasRange} onChange={setDiasRange} />
         </>
       }
     >
@@ -124,13 +128,6 @@ export default function ClientesPage() {
           valor={resumo ? `${fmt.number(((resumo.semCompraPeriodoQtd ?? 0) / Math.max(resumo.totalCarteira, 1)) * 100, 1)}%` : '—'}
           icon={UserPlus} />
       </div>
-
-      <Card padding="sm">
-        <div className="text-[12px] font-medium text-[var(--ink-muted)] mb-2">
-          Filtro de inativos · {labelDiasRange(diasRange)} sem compra
-        </div>
-        <DiasSemCompraFilter value={diasRange} onChange={setDiasRange} compact />
-      </Card>
 
       {/* Aniversariantes + Dormentes lado a lado */}
       <div className="grid grid-cols-2 gap-4">

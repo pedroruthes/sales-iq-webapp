@@ -30,13 +30,19 @@ export default function RankingPage() {
     fim:    endOfMonth(subMonths(periodo.inicio, 1)),
   }
 
-  const { data: kpisAt, error } = useKPIsFilial(filiaisAtivas, periodo.inicio, periodo.fim)
-  const { data: kpisAnt }        = useKPIsFilial(filiaisAtivas, periodoAnt.inicio, periodoAnt.fim)
+  const { data: kpisAt, isFetching: fetchingAt, error } = useKPIsFilial(
+    filiaisAtivas, periodo.inicio, periodo.fim
+  )
+  const { data: kpisAnt, isFetching: fetchingAnt } = useKPIsFilial(
+    filiaisAtivas, periodoAnt.inicio, periodoAnt.fim
+  )
 
   const hasScope = filiaisAtivas.length > 0
   const loading = useContentLoading({
     filiaisQuery: filiaisAtivas,
-    waiting: hasScope ? [kpisAt === undefined, kpisAnt === undefined] : [],
+    waiting: hasScope
+      ? [kpisAt === undefined || fetchingAt, kpisAnt === undefined || fetchingAnt]
+      : [],
   })
 
   if (error) return <DashboardLayout titulo="Ranking de lojas"><ErrorBox /></DashboardLayout>

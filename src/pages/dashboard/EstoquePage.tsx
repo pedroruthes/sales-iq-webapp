@@ -45,11 +45,21 @@ export default function EstoquePage() {
   const loadRuptura  = abaAtiva === 'ruptura' || abaAtiva === 'insights'
   const consolidado  = mostrarToggle ? visaoConsolidada : undefined
 
-  const { data: resumo }     = useResumoEstoque(filiaisQuery, periodo.inicio, periodo.fim)
-  const { data: abc, error } = useCurvaABC(filiaisQuery, periodo.inicio, periodo.fim, consolidado, loadAbc)
-  const { data: giro }       = useGiroPorGrupo(filiaisQuery, periodo.inicio, periodo.fim, consolidado, loadGiro)
-  const { data: parados }    = useParadosComEstoque(filiaisQuery, diasParado, loadParados)
-  const { data: ruptura }    = useRuptura(filiaisQuery, 30, loadRuptura)
+  const { data: resumo, isFetching: fetchingResumo } = useResumoEstoque(
+    filiaisQuery, periodo.inicio, periodo.fim
+  )
+  const { data: abc, isFetching: fetchingAbc, error } = useCurvaABC(
+    filiaisQuery, periodo.inicio, periodo.fim, consolidado, loadAbc
+  )
+  const { data: giro, isFetching: fetchingGiro } = useGiroPorGrupo(
+    filiaisQuery, periodo.inicio, periodo.fim, consolidado, loadGiro
+  )
+  const { data: parados, isFetching: fetchingParados } = useParadosComEstoque(
+    filiaisQuery, diasParado, loadParados
+  )
+  const { data: ruptura, isFetching: fetchingRuptura } = useRuptura(
+    filiaisQuery, 30, loadRuptura
+  )
 
   const hasScope = filiaisQuery.length > 0
   const loading = useContentLoading({
@@ -57,11 +67,11 @@ export default function EstoquePage() {
     filiaisQuery,
     waiting: hasScope
       ? [
-          resumo === undefined,
-          loadAbc && abc === undefined,
-          loadGiro && giro === undefined,
-          loadParados && parados === undefined,
-          loadRuptura && ruptura === undefined,
+          resumo === undefined || fetchingResumo,
+          loadAbc && (abc === undefined || fetchingAbc),
+          loadGiro && (giro === undefined || fetchingGiro),
+          loadParados && (parados === undefined || fetchingParados),
+          loadRuptura && (ruptura === undefined || fetchingRuptura),
         ]
       : [],
   })

@@ -226,7 +226,7 @@ export default function TransferenciasPage() {
   const [gerandoIA, setGerandoIA] = useState(false)
   const [toast, setToast]       = useState('')
 
-  const { data, error } = useQuery({
+  const { data, isFetching, error } = useQuery({
     queryKey: ['transferencias', aba],
     queryFn: async () => {
       const { data } = await axios.get('/api/transferencias', { params: aba ? { status: aba } : {} })
@@ -236,7 +236,7 @@ export default function TransferenciasPage() {
   })
 
   const loading = useContentLoading({
-    waiting: [data === undefined],
+    waiting: [data === undefined || isFetching],
   })
 
   if (error) {

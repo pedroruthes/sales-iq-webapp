@@ -20,8 +20,10 @@ export default function VendedoresPage() {
   const [periodo,   setPeriodo]  = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
   const [aba,       setAba]       = useState<Aba>('desempenho')
 
-  const { data: vendedores, error } = useKPIsVendedores(filiaisAtivas, periodo.inicio, periodo.fim)
-  const { data: semVin }            = useSemVinculo(
+  const { data: vendedores, isFetching: fetchingVend, error } = useKPIsVendedores(
+    filiaisAtivas, periodo.inicio, periodo.fim
+  )
+  const { data: semVin, isFetching: fetchingSemVin } = useSemVinculo(
     filiaisAtivas,
     periodo.inicio, periodo.fim
   )
@@ -30,7 +32,12 @@ export default function VendedoresPage() {
   const loading = useContentLoading({
     filiaisLoading: lFiliais,
     filiaisQuery: filiaisAtivas,
-    waiting: hasScope ? [vendedores === undefined, semVin === undefined] : [],
+    waiting: hasScope
+      ? [
+          vendedores === undefined || fetchingVend,
+          aba === 'sem-vinculo' && (semVin === undefined || fetchingSemVin),
+        ]
+      : [],
   })
 
   if (error) return <DashboardLayout titulo="Vendedores"><ErrorBox message="Erro ao carregar dados da equipe." /></DashboardLayout>

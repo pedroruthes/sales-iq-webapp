@@ -51,7 +51,9 @@ export default function ComparativoPage() {
     }
   }, [filiaisRede, escopo, user.filialPadrao, filialSel])
 
-  const { data: kpisRede, error } = useKPIsFilial(filiaisRede, periodo.inicio, periodo.fim)
+  const { data: kpisRede, isFetching: fetchingKpis, error } = useKPIsFilial(
+    filiaisRede, periodo.inicio, periodo.fim
+  )
   const filialAtual = filiaisLista.find((f) => trimCod(f.COD_FILIAL) === trimCod(filialSel))
   const kpiLoja = kpisRede?.find((k) => trimCod(k.codigoFilial) === trimCod(filialSel))
 
@@ -59,7 +61,7 @@ export default function ComparativoPage() {
   const loading = useContentLoading({
     filiaisLoading: lFiliais,
     filiaisQuery: filiaisRede,
-    waiting: hasScope ? [kpisRede === undefined] : [],
+    waiting: hasScope ? [kpisRede === undefined || fetchingKpis] : [],
   })
 
   if (error) {

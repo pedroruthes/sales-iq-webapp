@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react'
-import { Cake, MessageCircle, Mail, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Cake, Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, MessageCircle, Mail } from 'lucide-react'
 import { Card, SectionTitle } from '@/components/ui'
 import { cn, upperNome } from '@/lib/utils'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { useAniversariantes } from '@/features/clientes/hooks/useClientesData'
+import {
+  DiasSemCompraFilter,
+  DEFAULT_DIAS_RANGE,
+  type DiasRange,
+} from '@/features/clientes/components/DiasSemCompraFilter'
 
 type Janela = 'hoje' | 'semana' | 'mes'
 
@@ -17,20 +22,34 @@ interface Aniversariante {
 
 const POR_PAGINA = 10
 
+const JANELA_OPCOES: { id: Janela; label: string }[] = [
+  { id: 'hoje', label: 'Hoje' },
+  { id: 'semana', label: 'Esta semana' },
+  { id: 'mes', label: 'Este mês' },
+]
+
 interface Props { filiais: string[] }
 
 export function Aniversariantes({ filiais }: Props) {
   const [janela, setJanela] = useState<Janela>('semana')
+  const [abrirJanela, setAbrirJanela] = useState(false)
   const [pagina, setPagina] = useState(1)
+  const [diasRange, setDiasRange] = useState<DiasRange>(DEFAULT_DIAS_RANGE)
   const hoje = useMemo(() => new Date(), [])
 
-  // Contadores: 1 request do mês (cacheado) — hoje/semana derivados no cliente quando possível
-  const { data: mesData } = useAniversariantes(filiais, 'mes')
-  // Lista da aba ativa (reusa cache do mês quando janela === 'mes')
-  const { data: janelaData, isLoading } = useAniversariantes(filiais, janela)
+  const { data: mesData, isFetching: fetchingMes } = useAniversariantes(filiais, 'mes')
+  const { data: janelaData, isFetching: fetchingJanela } = useAniversariantes(filiais, janela)
 
   const listaMes = (mesData ?? []) as Aniversariante[]
-  const dados = (janela === 'mes' ? listaMes : (janelaData ?? [])) as Aniversariante[]
+  const base = (janela === 'mes' ? listaMes : (janelaData ?? [])) as Aniversariante[]
+
+  const dados = useMemo(() => {
+    return base.filter((a) => {
+      const d = a.DIAS_SEM_COMPRA
+      if (d == null) return true
+      return d >= diasRange.diasMin && d <= diasRange.diasMax
+    })
+  }, [base, diasRange.diasMin, diasRange.diasMax])
 
   const contHoje = useMemo(() => {
     if (!listaMes.length) return null
@@ -54,47 +73,81 @@ export function Aniversariantes({ filiais }: Props) {
   }, [listaMes, hoje])
 
   const contMes = listaMes.length ? listaMes.length : null
+  const contPorJanela: Record<Janela, number | null> = {
+    hoje: contHoje,
+    semana: contSemana,
+    mes: contMes,
+  }
 
+  const loading = fetchingMes || fetchingJanela
   const totalPaginas = Math.ceil(dados.length / POR_PAGINA)
   const paginaAtual = dados.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
+  const janelaLabel = JANELA_OPCOES.find((o) => o.id === janela)?.label ?? 'Período'
 
   return (
     <Card padding="sm">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-start justify-between gap-2 mb-3 flex-wrap">
         <SectionTitle label="Aniversariantes" icon={Cake} className="mb-0 flex-1" />
 
-        <div className="flex items-center gap-1">
-          {([
-            { id: 'hoje' as Janela, label: 'Hoje', cont: contHoje },
-            { id: 'semana' as Janela, label: 'Esta semana', cont: contSemana },
-            { id: 'mes' as Janela, label: 'Este mês', cont: contMes },
-          ]).map((op) => (
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="relative">
             <button
-              key={op.id}
-              onClick={() => { setJanela(op.id); setPagina(1) }}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1 rounded-lg text-[12px] font-medium transition-all',
-                janela === op.id
-                  ? 'bg-[var(--acc)] text-white shadow-sm'
-                  : 'bg-[var(--bg-subtle)] text-[var(--ink-ghost)] hover:text-[var(--acc)]'
-              )}
+              type="button"
+              onClick={() => setAbrirJanela((v) => !v)}
+              className="filter-trigger"
             >
-              {op.label}
-              {op.cont !== null && (
-                <span className={cn(
-                  'text-[13px] px-1 rounded-full font-medium',
-                  janela === op.id ? 'bg-white/20 text-white' : 'bg-[var(--border)] text-[var(--ink-ghost)]'
-                )}>
-                  {op.cont}
-                </span>
-              )}
+              <Calendar className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
+              <span className="font-medium">
+                {janelaLabel}
+                {contPorJanela[janela] != null ? ` (${contPorJanela[janela]})` : ''}
+              </span>
+              <ChevronDown className={cn('w-3.5 h-3.5 text-[var(--ink-ghost)] transition-transform', abrirJanela && 'rotate-180')} />
             </button>
-          ))}
+            {abrirJanela && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setAbrirJanela(false)} />
+                <div className="absolute right-0 top-full mt-1.5 w-52 bg-white border border-[var(--border)] rounded-xl shadow-card2 z-20 py-1.5">
+                  {JANELA_OPCOES.map((op) => (
+                    <button
+                      key={op.id}
+                      type="button"
+                      onClick={() => {
+                        setJanela(op.id)
+                        setPagina(1)
+                        setAbrirJanela(false)
+                      }}
+                      className={cn(
+                        'flex items-center justify-between w-full px-3.5 py-2.5 text-[13px] transition-colors text-left',
+                        janela === op.id
+                          ? 'bg-[var(--acc-pale)] text-[var(--acc)] font-medium'
+                          : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
+                      )}
+                    >
+                      <span>
+                        {op.label}
+                        {contPorJanela[op.id] != null ? ` · ${contPorJanela[op.id]}` : ''}
+                      </span>
+                      {janela === op.id && <Check className="w-3.5 h-3.5 shrink-0" />}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+
+          <DiasSemCompraFilter
+            value={diasRange}
+            onChange={(v) => { setDiasRange(v); setPagina(1) }}
+          />
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="py-6 text-center text-[13px] text-[var(--ink-ghost)] animate-pulse">Carregando...</div>
+      {loading ? (
+        <div className="flex flex-col gap-2 py-2" aria-busy="true" aria-label="Carregando aniversariantes">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="h-12 rounded-lg bg-[var(--bg-subtle)] animate-pulse" />
+          ))}
+        </div>
       ) : paginaAtual.length === 0 ? (
         <div className="py-8 text-center">
           <Cake className="w-8 h-8 text-[var(--ink-ghost)] opacity-20 mx-auto mb-2" />
@@ -183,7 +236,7 @@ export function Aniversariantes({ filiais }: Props) {
         </div>
       )}
 
-      {totalPaginas > 1 && (
+      {totalPaginas > 1 && !loading && (
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-[var(--border)]">
           <span className="text-[12px] text-[var(--ink-ghost)]">
             {(pagina - 1) * POR_PAGINA + 1}–{Math.min(pagina * POR_PAGINA, dados.length)} de {dados.length}

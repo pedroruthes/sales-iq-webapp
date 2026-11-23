@@ -27,7 +27,9 @@ export default function VendasPage() {
   const filialAtual  = filiais?.find(f => f.COD_FILIAL === filialSel)
 
   const periodoAnt = calcularPeriodoAnterior(periodo.inicio, periodo.fim, 'mesmo_periodo')
-  const { data: kpis,    error } = useKPIsFilial(filiaisQuery, periodo.inicio, periodo.fim)
+  const { data: kpis, isFetching: fetchingKpis, error } = useKPIsFilial(
+    filiaisQuery, periodo.inicio, periodo.fim
+  )
   const { data: fatDiario }      = useFaturamentoDiario(filiaisQuery, periodo.inicio, periodo.fim)
   const { data: comparativo }    = useComparativo(
     filiaisQuery, periodo.inicio, periodo.fim, periodoAnt.inicio, periodoAnt.fim
@@ -37,11 +39,10 @@ export default function VendasPage() {
   const { data: heatmap }        = useHeatmap(filiaisQuery, periodo.inicio, periodo.fim)
 
   const hasScope = filiaisQuery.length > 0
-  // Só bloqueia pelos KPIs — gráficos secundários carregam progressivo
   const loading = useContentLoading({
     filiaisLoading: lFiliais,
     filiaisQuery,
-    waiting: hasScope ? [kpis === undefined] : [],
+    waiting: hasScope ? [kpis === undefined || fetchingKpis] : [],
   })
 
   if (error) return <DashboardLayout titulo="Vendas"><ErrorBox /></DashboardLayout>

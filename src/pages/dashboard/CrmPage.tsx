@@ -18,7 +18,6 @@ import { CrmModelosPanel, type CrmModelo } from '@/features/crm/components/CrmMo
 import {
   DiasSemCompraFilter,
   DEFAULT_DIAS_RANGE,
-  labelDiasRange,
   type DiasRange,
 } from '@/features/clientes/components/DiasSemCompraFilter'
 
@@ -265,33 +264,38 @@ export default function CRMPage() {
       subtitulo="Relacionamento e comunicação com clientes"
       loading={pageLoading}
       actions={
-        <div className="relative">
-          <button type="button" onClick={() => setMenuFilial(!menuFilial)}
-            className="filter-trigger">
-            <span className="max-w-[140px] truncate">
-              {filialSel === 'todas' ? 'Todas as lojas' : nomeFilial}
-            </span>
-            <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-          </button>
-          {menuFilial && (
-            <>
-              <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-              <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
-                <button onClick={() => { setFilialSel('todas'); setMenuFilial(false) }}
-                  className={cn('w-full px-3 py-2 text-[13px] text-left', filialSel === 'todas' ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                  Todas as lojas
-                </button>
-                {filiaisAcess.map(f => (
-                  <button key={f.COD_FILIAL} onClick={() => { setFilialSel(f.COD_FILIAL); setMenuFilial(false) }}
-                    className={cn('flex items-center justify-between w-full px-3 py-2 text-[13px] text-left', filialSel === f.COD_FILIAL ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                    <span>{f.FILIAL}</span>
-                    <span className="text-[13px] text-[var(--ink-ghost)]">{f.COD_FILIAL}</span>
+        <>
+          <div className="relative">
+            <button type="button" onClick={() => setMenuFilial(!menuFilial)}
+              className="filter-trigger">
+              <span className="max-w-[140px] truncate">
+                {filialSel === 'todas' ? 'Todas as lojas' : nomeFilial}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
+            </button>
+            {menuFilial && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
+                <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
+                  <button onClick={() => { setFilialSel('todas'); setMenuFilial(false) }}
+                    className={cn('w-full px-3 py-2 text-[13px] text-left', filialSel === 'todas' ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
+                    Todas as lojas
                   </button>
-                ))}
-              </div>
-            </>
+                  {filiaisAcess.map(f => (
+                    <button key={f.COD_FILIAL} onClick={() => { setFilialSel(f.COD_FILIAL); setMenuFilial(false) }}
+                      className={cn('flex items-center justify-between w-full px-3 py-2 text-[13px] text-left', filialSel === f.COD_FILIAL ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
+                      <span>{f.FILIAL}</span>
+                      <span className="text-[13px] text-[var(--ink-ghost)]">{f.COD_FILIAL}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          {(aba === 'dormentes' || aba === 'reativacao' || aba === 'aniversariantes') && (
+            <DiasSemCompraFilter value={diasRange} onChange={setDiasRange} />
           )}
-        </div>
+        </>
       }
     >
         {/* Strip indicador CRM */}
@@ -407,25 +411,37 @@ export default function CRMPage() {
                   icon={ABAS.find(a => a.id === aba)?.icon}
                   className="mb-0 flex-1"
                 />
-                <Badge variant="neutral">{clientes.length} clientes</Badge>
+                <Badge variant="neutral">
+                  {(aba === 'aniversariantes'
+                    ? clientes.filter((c) => {
+                        const d = c.DIAS_SEM_COMPRA
+                        if (d == null) return true
+                        return d >= diasRange.diasMin && d <= diasRange.diasMax
+                      })
+                    : clientes
+                  ).length} clientes
+                </Badge>
               </div>
 
-              {(aba === 'dormentes' || aba === 'reativacao') && (
-                <div className="mb-3 pb-3 border-b border-[var(--border)]">
-                  <div className="text-[11px] text-[var(--ink-ghost)] mb-1.5">
-                    Sem compra · {labelDiasRange(diasRange)}
-                  </div>
-                  <DiasSemCompraFilter value={diasRange} onChange={setDiasRange} compact />
-                </div>
-              )}
-
-              {clientes.length === 0 ? (
-                <div className="py-8 text-center text-[13px] text-[var(--ink-ghost)]">
-                  Nenhum cliente encontrado
-                </div>
-              ) : (
+              {(() => {
+                const lista =
+                  aba === 'aniversariantes'
+                    ? clientes.filter((c) => {
+                        const d = c.DIAS_SEM_COMPRA
+                        if (d == null) return true
+                        return d >= diasRange.diasMin && d <= diasRange.diasMax
+                      })
+                    : clientes
+                if (lista.length === 0) {
+                  return (
+                    <div className="py-8 text-center text-[13px] text-[var(--ink-ghost)]">
+                      Nenhum cliente encontrado
+                    </div>
+                  )
+                }
+                return (
                 <div className="max-h-[500px] overflow-y-auto">
-                  {clientes.slice(0, 100).map(c => (
+                  {lista.slice(0, 100).map(c => (
                     <ClienteRow
                       key={c.CODIGO_CLIENTE}
                       c={c}
@@ -444,7 +460,8 @@ export default function CRMPage() {
                     />
                   ))}
                 </div>
-              )}
+                )
+              })()}
             </Card>
 
             {/* Painel lateral: modelo selecionado + dicas */}
