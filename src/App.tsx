@@ -5,7 +5,6 @@ import { AuthProvider } from '@/auth/AuthContext'
 import { RedirectIfAuth, RequireAuth } from '@/auth/RequireAuth'
 import { AppShell } from '@/components/layout/AppShell'
 import { PageSkeleton } from '@/components/ui'
-import { ThemeProvider } from '@/theme/ThemeContext'
 import LoginPage from '@/pages/LoginPage'
 
 const DashboardHome = lazy(() => import('@/pages/dashboard/DashboardHome'))
@@ -66,7 +65,6 @@ export default function App() {
 
   return (
     <QueryClientProvider client={qc}>
-      <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
           <Routes>
@@ -116,7 +114,6 @@ export default function App() {
           </Routes>
         </BrowserRouter>
       </AuthProvider>
-      </ThemeProvider>
     </QueryClientProvider>
   )
 }

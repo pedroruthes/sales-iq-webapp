@@ -3,13 +3,12 @@ import { useAuth } from '@/auth/AuthContext'
 import Link from '@/lib/Link'
 import {
   BarChart3, ChevronDown, Bell, LogOut, User, ChevronRight, Sparkles, X,
-  BookOpen, Target, HelpCircle, Settings, Moon, Sun,
+  BookOpen, Target, HelpCircle, Settings,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { useLicenca } from '@/hooks/useLicenca'
-import { useTheme } from '@/theme/ThemeContext'
 import { cn } from '@/lib/utils'
 
 const PERFIL_LABEL: Record<string, string> = {
@@ -42,7 +41,6 @@ export function Topbar({ titulo, breadcrumb }: {
 }) {
   const { data: session } = useSession()
   const { logout } = useAuth()
-  const { resolved, toggle } = useTheme()
   const queryClient = useQueryClient()
   const [menu, setMenu] = useState(false)
   const [notif, setNotif] = useState(false)
@@ -155,15 +153,6 @@ export function Topbar({ titulo, breadcrumb }: {
       </nav>
 
       <div className="flex items-center gap-0.5 shrink-0">
-        <button
-          type="button"
-          onClick={toggle}
-          className={iconBtn}
-          title={resolved === 'dark' ? 'Modo claro' : 'Modo escuro'}
-          aria-label={resolved === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-        >
-          {resolved === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-        </button>
         <Link href="/dashboard/diario" className={iconBtn} title="Diário de ações" aria-label="Diário de ações">
           <BookOpen className="w-5 h-5" />
         </Link>
