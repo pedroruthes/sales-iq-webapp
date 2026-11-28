@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { BarChart3, RefreshCw, Package, Lightbulb, AlertTriangle, XCircle, Building2, ChevronDown, Layers, Store } from 'lucide-react'
-import { DashboardLayout }        from '@/components/layout'
+import { BarChart3, RefreshCw, Package, Lightbulb, AlertTriangle, XCircle, Layers, Store } from 'lucide-react'
+import { DashboardLayout, isEscopoGrupo } from '@/components/layout'
 import { ErrorBox, FiltroBar, KPICard, SectionTitle, Card, Badge, type Periodo } from '@/components/ui'
 import { CurvaABCTabela }         from '@/features/estoque/components/CurvaABCTabela'
 import { GiroChart }              from '@/features/estoque/components/GiroChart'
@@ -10,7 +10,7 @@ import {
   useCurvaABC, useGiroPorGrupo, useParadosComEstoque, useRuptura, useResumoEstoque,
 } from '@/features/estoque/hooks/useEstoqueData'
 import { useFiliais }             from '@/hooks/useFiliais'
-import { useFiltroFilial }        from '@/hooks/useFiltroFilial'
+import { useFiliaisAtivas }       from '@/hooks/useFiliaisAtivas'
 import { useContentLoading }      from '@/hooks/useSession'
 import { getMesAtual, fmt, cn }   from '@/lib/utils'
 
@@ -25,17 +25,15 @@ const ABAS: { id: Aba; label: string; icon: any }[] = [
 ]
 
 export default function EstoquePage() {
-  const { data: filiais, isLoading: lFiliais } = useFiliais()
-  const { filialSel, setFilialSel, filiaisAtivas } = useFiltroFilial()
+  const { isLoading: lFiliais } = useFiliais()
+  const { filiaisAtivas, codigoEscopo } = useFiliaisAtivas()
   const [periodo,    setPeriodo]    = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
   const [abaAtiva,   setAbaAtiva]   = useState<Aba>('abc')
   const [diasParado, setDiasParado] = useState(60)
-  const [menuFilial,       setMenuFilial]       = useState(false)
   const [visaoConsolidada, setVisaoConsolidada] = useState(true)
 
   const filiaisQuery    = filiaisAtivas
-  const mostrarToggle   = !filialSel && (filiaisQuery.length > 1)
-  const filialAtual  = filiais?.find(f => f.COD_FILIAL === filialSel)
+  const mostrarToggle   = (!codigoEscopo || isEscopoGrupo(codigoEscopo)) && filiaisQuery.length > 1
 
 
   // Carrega só o necessário: KPIs + aba ativa (insights puxa o restante sob demanda).
@@ -167,43 +165,13 @@ export default function EstoquePage() {
       subtitulo="Mix, giro e posição de estoque"
       loading={loading}
       actions={
-        <>
-          <div className="relative">
-            <button type="button" onClick={() => setMenuFilial(!menuFilial)}
-              className="filter-trigger">
-              <Building2 className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-              <span className="font-medium">{filialAtual?.FILIAL ?? 'Todas as lojas'}</span>
-              <ChevronDown className={cn('w-3.5 h-3.5 text-[var(--ink-ghost)] transition-transform', menuFilial && 'rotate-180')} />
-            </button>
-            {menuFilial && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                <div className="absolute left-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
-                  <button onClick={() => { setFilialSel(''); setMenuFilial(false) }}
-                    className={cn('flex items-center w-full px-3 py-2 text-[11px] transition-colors text-left',
-                      !filialSel ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                    Todas as lojas
-                  </button>
-                  {filiais?.map(f => (
-                    <button key={f.COD_FILIAL} onClick={() => { setFilialSel(f.COD_FILIAL); setMenuFilial(false) }}
-                      className={cn('flex items-center justify-between w-full px-3 py-2 text-[11px] transition-colors text-left',
-                        f.COD_FILIAL === filialSel ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                      <span className="truncate">{f.FILIAL || f.COD_FILIAL}</span>
-                      <span className="text-[9px] text-[var(--ink-ghost)] shrink-0 ml-1">{f.COD_FILIAL}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-          <FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />
-        </>
+        <FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />
       }
     >
       {/* Toggle visão consolidada vs por loja — só aparece em "Todas as lojas" */}
       {mostrarToggle && (
         <div className="flex items-start gap-3 bg-[var(--bg-subtle)] border border-[var(--border)] rounded-xl p-3">
-          <div className="flex gap-1 shrink-0 bg-white border border-[var(--border)] rounded-lg p-0.5">
+          <div className="flex gap-1 shrink-0 bg-[var(--surface)] border border-[var(--border)] rounded-lg p-0.5">
             <button onClick={() => setVisaoConsolidada(true)}
               className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-medium transition-all',
                 visaoConsolidada ? 'bg-[var(--acc)] text-white shadow-sm' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
@@ -261,7 +229,7 @@ export default function EstoquePage() {
           return (
             <button key={aba.id} onClick={() => setAbaAtiva(aba.id)}
               className={cn('flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[11px] font-medium transition-all',
-                isAtivo ? 'bg-white text-[var(--acc)] shadow-[var(--shadow-card)]'
+                isAtivo ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]'
                          : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
               <Icon className="w-3.5 h-3.5" />
               {aba.label}
@@ -323,7 +291,7 @@ export default function EstoquePage() {
               <span className="text-[11px] font-medium text-[var(--acc)] flex-1">O que é Cobertura de Estoque?</span>
               <svg className="w-3.5 h-3.5 text-[var(--ink-ghost)] group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
             </summary>
-            <div className="px-4 py-4 bg-white border-t border-[var(--border)] flex flex-col gap-4">
+            <div className="px-4 py-4 bg-[var(--surface)] border-t border-[var(--border)] flex flex-col gap-4">
               <p className="text-[12px] text-[var(--ink-muted)] leading-relaxed">A cobertura indica por quantos dias o estoque atual é suficiente para atender a demanda, com base no ritmo de vendas atual. Quando a cobertura é <code>—</code>, significa que não há dados de estoque cadastrados para esse grupo.</p>
               <div className="bg-[var(--bg-subtle)] border border-[var(--border)] rounded-lg px-4 py-3">
                 <div className="text-[9px] text-[var(--ink-ghost)] uppercase tracking-wider mb-1.5 font-medium">Fórmula</div>
@@ -351,7 +319,7 @@ export default function EstoquePage() {
                   className={cn('text-[10px] px-3 py-1 rounded-md border transition-colors font-medium',
                     diasParado === d
                       ? 'bg-[var(--acc-pale)] text-[var(--acc)] border-[var(--acc-border)]'
-                      : 'bg-white text-[var(--ink-ghost)] border-[var(--border)] hover:border-[var(--acc-border)]')}>
+                      : 'bg-[var(--surface)] text-[var(--ink-ghost)] border-[var(--border)] hover:border-[var(--acc-border)]')}>
                   {d}d
                 </button>
               ))}

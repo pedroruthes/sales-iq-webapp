@@ -14,6 +14,36 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    warmup: {
+      clientFiles: [
+        './src/main.tsx',
+        './src/App.tsx',
+        './src/components/layout/AppShell.tsx',
+        './src/pages/LoginPage.tsx',
+        './src/pages/dashboard/DashboardHome.tsx',
+      ],
+    },
+  },
+  optimizeDeps: {
+    // Serve requests while deps finish bundling (avoids blocking "ready" for ~40s)
+    holdUntilCrawlEnd: false,
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'react-router',
+      'react-router-dom',
+      '@tanstack/react-query',
+      'axios',
+      'clsx',
+      'tailwind-merge',
+      'lucide-react',
+      'date-fns',
+      'date-fns/locale',
+      'zustand',
+    ],
+    // recharts is heavy and only used inside lazy chart routes — exclude from cold start
+    exclude: ['recharts'],
   },
   build: {
     rollupOptions: {

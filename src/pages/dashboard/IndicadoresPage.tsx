@@ -547,7 +547,7 @@ export default function IndicadoresPage() {
         ) : (
           <div className="overflow-x-auto max-h-[60vh]">
             <table className="w-full text-[12px]">
-              <thead className="sticky top-0 bg-white">
+              <thead className="sticky top-0 bg-[var(--surface)]">
                 <tr className="border-b border-[var(--border)] text-[var(--ink-ghost)] text-left">
                   <th className="py-2 pr-2 font-medium">Ticket</th>
                   <th className="py-2 pr-2 font-medium">Data/hora</th>

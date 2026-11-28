@@ -10,7 +10,7 @@ const Tooltip_ = ({ active, payload, label }: any) => {
   const row = payload[0]?.payload as Item | undefined
   const vendas = Number(row?.totalVendas ?? 0)
   return (
-    <div className="bg-white border border-[rgba(120,90,220,0.18)] rounded-xl px-3 py-2.5 text-[13px] shadow-[var(--shadow-card2)]">
+    <div className="bg-[var(--surface)] border border-[rgba(120,90,220,0.18)] rounded-xl px-3 py-2.5 text-[13px] shadow-[var(--shadow-card2)]">
       <div className="text-[var(--ink-ghost)] mb-1 font-medium">
         {format(parseISO(label), "dd 'de' MMM", { locale: ptBR })}
       </div>

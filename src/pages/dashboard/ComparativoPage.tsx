@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo } from 'react'
-import { ArrowLeftRight, ChevronDown } from 'lucide-react'
-import { DashboardLayout } from '@/components/layout'
+import { useState, useMemo } from 'react'
+import { ArrowLeftRight } from 'lucide-react'
+import { DashboardLayout, isEscopoGrupo } from '@/components/layout'
 import { Card, SectionTitle, FiltroBar, ErrorBox, type Periodo } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useFiliais } from '@/hooks/useFiliais'
-import { useEscopoFilial } from '@/components/layout/EscopoSelector'
+import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
 import { useKPIsFilial } from '@/features/vendas/hooks/useVendasData'
 import { getMesAtual, fmt, cn } from '@/lib/utils'
 
@@ -15,10 +15,9 @@ function trimCod(v: unknown): string {
 export default function ComparativoPage() {
   const user = useCurrentUser()
   const { data: filiais, isLoading: lFiliais } = useFiliais()
-  const { codigo: escopo } = useEscopoFilial()
-      const [periodo, setPeriodo] = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
-  const [filialSel, setFilialSel] = useState<string>('')
-  const [menuFilial, setMenuFilial] = useState(false)
+  const { codigoEscopo } = useFiliaisAtivas()
+  const [periodo, setPeriodo] = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
+  const filialSel = codigoEscopo && !isEscopoGrupo(codigoEscopo) ? codigoEscopo : ''
 
   // Rede = lojas acessíveis via API (admin/dono) ∩ JWT quando o JWT tem escopo
   const filiaisRede = useMemo(() => {
@@ -36,20 +35,6 @@ export default function ComparativoPage() {
     const set = new Set(filiaisRede)
     return (filiais ?? []).filter((f) => set.has(trimCod(f.COD_FILIAL)))
   }, [filiais, filiaisRede])
-
-  useEffect(() => {
-    if (filialSel && filiaisRede.includes(trimCod(filialSel))) return
-    const prefer =
-      trimCod(escopo) ||
-      trimCod(user.filialPadrao) ||
-      filiaisRede[0] ||
-      ''
-    if (prefer && filiaisRede.includes(prefer)) {
-      setFilialSel(prefer)
-    } else if (filiaisRede[0]) {
-      setFilialSel(filiaisRede[0])
-    }
-  }, [filiaisRede, escopo, user.filialPadrao, filialSel])
 
   const { data: kpisRede, isFetching: fetchingKpis, error } = useKPIsFilial(
     filiaisRede, periodo.inicio, periodo.fim
@@ -143,42 +128,7 @@ export default function ComparativoPage() {
       titulo="Loja vs Rede"
       subtitulo="Comparativo da loja com a média da rede"
       loading={loading}
-      actions={
-        <>
-          <FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />
-          <div className="relative">
-            <button type="button" onClick={() => setMenuFilial(!menuFilial)} className="filter-trigger">
-              <span>{filialAtual?.FILIAL || filialAtual?.COD_FILIAL || 'Selecionar loja'}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-            </button>
-            {menuFilial && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                <div className="absolute left-0 top-full mt-1 w-64 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
-                  {filiaisLista.map((f) => (
-                    <button
-                      key={trimCod(f.COD_FILIAL)}
-                      onClick={() => {
-                        setFilialSel(trimCod(f.COD_FILIAL))
-                        setMenuFilial(false)
-                      }}
-                      className={cn(
-                        'flex items-center justify-between w-full px-3 py-2 text-[13px] transition-colors',
-                        trimCod(f.COD_FILIAL) === trimCod(filialSel)
-                          ? 'bg-[var(--acc-pale)] text-[var(--acc)]'
-                          : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                      )}
-                    >
-                      <span>{f.FILIAL || f.COD_FILIAL}</span>
-                      <span className="text-[13px] text-[var(--ink-ghost)]">{trimCod(f.COD_FILIAL)}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </>
-      }
+      actions={<FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />}
     >
       {posicao > 0 && (
         <div className="flex items-center gap-2 bg-[var(--acc-pale)] border border-[var(--acc-border)] rounded-xl px-4 py-2.5">
@@ -195,12 +145,18 @@ export default function ComparativoPage() {
             Nenhuma loja no escopo. Verifique o vínculo de filiais do usuário.
           </div>
         </Card>
+      ) : !filialSel ? (
+        <Card>
+          <div className="py-8 text-center text-[12px] text-[var(--ink-ghost)]">
+            Selecione uma loja no seletor de escopo da barra lateral para comparar com a rede.
+          </div>
+        </Card>
       ) : !kpiLoja ? (
         <Card>
           <div className="py-8 text-center text-[12px] text-[var(--ink-ghost)]">
             {kpisRede && kpisRede.length === 0
               ? 'Sem vendas no período para as lojas da rede'
-              : 'Selecione uma loja para comparar'}
+              : 'Sem dados para a loja selecionada'}
           </div>
         </Card>
       ) : (

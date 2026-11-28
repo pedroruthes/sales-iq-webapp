@@ -149,7 +149,7 @@ export function SyncTab({
         </Card>
       ) : (
         <>
-          <div className="overflow-x-auto bg-white border border-[var(--border)] rounded-xl">
+          <div className="overflow-x-auto bg-[var(--surface)] border border-[var(--border)] rounded-xl">
             <table className="w-full border-collapse">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--bg-subtle)]/50">

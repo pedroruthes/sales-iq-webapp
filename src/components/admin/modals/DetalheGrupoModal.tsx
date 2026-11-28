@@ -228,7 +228,7 @@ export function DetalheGrupoModal({
                 )}
               >
                 <span
-                  className="inline-block h-3.5 w-3.5 rounded-full bg-white"
+                  className="inline-block h-3.5 w-3.5 rounded-full bg-[var(--surface)]"
                   style={{ transform: mostrarProdutoCor ? 'translateX(18px)' : 'translateX(2px)' }}
                 />
               </button>
@@ -246,7 +246,7 @@ export function DetalheGrupoModal({
                 )}
               >
                 <span
-                  className="inline-block h-3.5 w-3.5 rounded-full bg-white"
+                  className="inline-block h-3.5 w-3.5 rounded-full bg-[var(--surface)]"
                   style={{ transform: transfMesmaRegiao ? 'translateX(18px)' : 'translateX(2px)' }}
                 />
               </button>
@@ -289,7 +289,7 @@ export function DetalheGrupoModal({
                     <button
                       type="button"
                       onClick={() => setRegioes((all) => all.filter((_, i) => i !== idx))}
-                      className="p-2 rounded-lg text-[var(--ink-ghost)] hover:text-[var(--danger)] hover:bg-white shrink-0"
+                      className="p-2 rounded-lg text-[var(--ink-ghost)] hover:text-[var(--danger)] hover:bg-[var(--surface)] shrink-0"
                       title="Remover região"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -320,7 +320,7 @@ export function DetalheGrupoModal({
                             'text-[12px] px-2.5 py-1.5 rounded-lg border font-medium transition-colors',
                             on
                               ? 'bg-[var(--acc)] text-white border-[var(--acc)]'
-                              : 'bg-white text-[var(--ink-muted)] border-[var(--border)] hover:border-[var(--acc-border)]'
+                              : 'bg-[var(--surface)] text-[var(--ink-muted)] border-[var(--border)] hover:border-[var(--acc-border)]'
                           )}
                           title={cod}
                         >
@@ -403,7 +403,7 @@ export function DetalheGrupoModal({
                     >
                       <span
                         className={cn(
-                          'absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform',
+                          'absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-[var(--surface)] shadow transition-transform',
                           tenant.ATIVO && 'translate-x-5'
                         )}
                       />

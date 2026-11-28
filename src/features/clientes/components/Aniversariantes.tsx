@@ -106,7 +106,7 @@ export function Aniversariantes({ filiais }: Props) {
             {abrirJanela && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setAbrirJanela(false)} />
-                <div className="absolute right-0 top-full mt-1.5 w-52 bg-white border border-[var(--border)] rounded-xl shadow-card2 z-20 py-1.5">
+                <div className="absolute right-0 top-full mt-1.5 w-52 bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-card2 z-20 py-1.5">
                   {JANELA_OPCOES.map((op) => (
                     <button
                       key={op.id}

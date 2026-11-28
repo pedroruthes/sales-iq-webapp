@@ -309,7 +309,7 @@ export function UsuarioModal({
                     'flex-1 px-3 py-2 rounded-lg border text-[13px] font-medium transition-colors',
                     form.acessoTodasFiliais
                       ? 'bg-[var(--acc-pale)] border-[var(--acc-border)] text-[var(--acc)]'
-                      : 'bg-white border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--acc-border)]'
+                      : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--acc-border)]'
                   )}
                 >
                   Todas as lojas do(s) grupo(s)
@@ -324,7 +324,7 @@ export function UsuarioModal({
                     'flex-1 px-3 py-2 rounded-lg border text-[13px] font-medium transition-colors',
                     !form.acessoTodasFiliais
                       ? 'bg-[var(--acc-pale)] border-[var(--acc-border)] text-[var(--acc)]'
-                      : 'bg-white border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--acc-border)]'
+                      : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--acc-border)]'
                   )}
                 >
                   Somente lojas selecionadas

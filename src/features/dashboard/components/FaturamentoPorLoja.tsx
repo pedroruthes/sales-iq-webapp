@@ -33,7 +33,7 @@ function FatTooltip({ active, payload }: any) {
   const row = payload[0]?.payload as Row | undefined
   if (!row) return null
   return (
-    <div className="bg-white border border-[var(--border)] rounded-xl px-3.5 py-3 text-[12px] shadow-[var(--shadow-card2)] min-w-[180px]">
+    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3.5 py-3 text-[12px] shadow-[var(--shadow-card2)] min-w-[180px]">
       <div className="font-semibold text-[var(--ink)] mb-2">{row.nome}</div>
       <div className="flex flex-col gap-1">
         <div className="flex justify-between gap-4">

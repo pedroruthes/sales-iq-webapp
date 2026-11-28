@@ -40,7 +40,7 @@ function MixTooltip({ active, payload }: any) {
   if (!row) return null
 
   return (
-    <div className="bg-white border border-[var(--border)] rounded-xl px-3.5 py-3 text-[12px] shadow-[var(--shadow-card2)] min-w-[200px] max-w-[280px]">
+    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3.5 py-3 text-[12px] shadow-[var(--shadow-card2)] min-w-[200px] max-w-[280px]">
       <div className="flex items-center gap-2 mb-2">
         <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: row.cor }} />
         <span className="font-semibold text-[var(--ink)] leading-snug">{row.nome}</span>

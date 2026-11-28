@@ -11,7 +11,7 @@ export function MetaStrip({ kpi, variacaoFat = 0 }: Props) {
   const corPct   = pct >= 100 ? 'text-[var(--success)]' : pct >= 80 ? 'text-[var(--acc)]' : pct >= 60 ? 'text-[var(--warn)]' : 'text-[var(--danger)]'
 
   return (
-    <div className="bg-white border border-[var(--border)] rounded-[14px] p-4 shadow-[var(--shadow-card)]">
+    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[14px] p-4 shadow-[var(--shadow-card)]">
       <div className="flex items-center gap-6">
 
         {/* Faturamento */}

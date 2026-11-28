@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Sparkles, AlertTriangle, Lightbulb, BookOpen,
-         Calendar, ChevronDown, Brain, TrendingUp, TrendingDown,
+         Calendar, Brain, TrendingUp, TrendingDown,
          Save, Clock, Target, ArrowUp, Zap, BarChart3, ClipboardList } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout'
 import { Card, Button, Modal } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useFiliais } from '@/hooks/useFiliais'
+import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
 import { cn, fmt } from '@/lib/utils'
 import { format, subMonths, subYears, startOfMonth, endOfMonth } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -144,9 +145,8 @@ function ModalCriarPDCA({ bloco, filiais, filiaisAcess, criadoPor, onClose, onSa
 export default function IAPage() {
   const user = useCurrentUser()
   const { data: filiais, isLoading: lFiliais } = useFiliais()
+  const { filiaisAtivas } = useFiliaisAtivas()
   const [aba,        setAba]        = useState<Aba>('analise')
-  const [filialSel,  setFilialSel]  = useState('')
-  const [menuFilial, setMenuFilial] = useState(false)
   const [periodo,    setPeriodo]    = useState<Periodo>('mes_atual')
   const [status,     setStatus]     = useState<Status>('idle')
   const [erroIA,     setErroIA]     = useState('')
@@ -189,10 +189,10 @@ export default function IAPage() {
     return (filiais ?? []).filter((f) => set.has(String(f.COD_FILIAL).trim()))
   }, [filiais, filiaisAcesso])
 
-  const filiaisParam = filialSel ? [filialSel] : filiaisAcesso
-  const nomeFilial   = filialSel
-    ? filiaisAcess.find(f => f.COD_FILIAL.trim() === filialSel)?.FILIAL ?? filialSel
-    : (user.isProprietario || user.isSupervisora || user.isAdmin) ? 'Todas as lojas' : user.filialPadrao ?? 'Loja'
+  const filiaisParam = filiaisAtivas
+  const nomeFilial = filiaisParam.length === 1
+    ? filiaisAcess.find(f => f.COD_FILIAL.trim() === filiaisParam[0])?.FILIAL ?? filiaisParam[0]
+    : 'Todas as lojas'
 
   const getDatas = () => {
     const hoje = new Date()
@@ -217,7 +217,7 @@ export default function IAPage() {
         .catch(() => setProjecoes(null))
         .finally(() => setLoadProj(false))
     }
-  }, [aba, filialSel, filiaisAcesso.join(',')])
+  }, [aba, filiaisParam.join(',')])
 
   const MAX_FILIAIS_SEM_SELECAO = 5
 
@@ -226,8 +226,8 @@ export default function IAPage() {
   })
 
   const gerar = async () => {
-    if (!filialSel && filiaisAcesso.length > MAX_FILIAIS_SEM_SELECAO) {
-      alert(`Você tem ${filiaisAcesso.length} lojas. Selecione uma loja específica para gerar a análise e evitar timeout.`)
+    if (filiaisParam.length > MAX_FILIAIS_SEM_SELECAO) {
+      alert(`Você tem ${filiaisParam.length} lojas no escopo. Selecione uma loja na barra lateral para gerar a análise e evitar timeout.`)
       return
     }
     setStatus('loading'); setAnalise(null); setSalvoOk(false); setErroIA(''); setErroSalvar('')
@@ -279,32 +279,6 @@ export default function IAPage() {
       subtitulo="Análise automática com inteligência artificial"
       actions={
         <>
-          {filiaisAcess.length > 1 && (
-            <div className="relative">
-              <button type="button" onClick={() => setMenuFilial(!menuFilial)}
-                className="filter-trigger">
-                <span className="max-w-[120px] truncate">{nomeFilial}</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-              {menuFilial && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                  <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
-                    <button onClick={() => { setFilialSel(''); setMenuFilial(false) }}
-                      className={cn('w-full px-3 py-2 text-[13px] text-left', !filialSel ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)]')}>
-                      Todas as lojas
-                    </button>
-                    {filiaisAcess.map(f => (
-                      <button key={f.COD_FILIAL} onClick={() => { setFilialSel(f.COD_FILIAL.trim()); setMenuFilial(false) }}
-                        className={cn('w-full px-3 py-2 text-[13px] text-left', filialSel===f.COD_FILIAL.trim() ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)]')}>
-                        {f.FILIAL}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
           {aba === 'analise' && (
             <>
               <div className="flex items-center gap-1 bg-[var(--bg-subtle)] p-1 rounded-lg">
@@ -315,7 +289,7 @@ export default function IAPage() {
                 ]).map(op => (
                   <button key={op.id} onClick={() => { setPeriodo(op.id); setStatus('idle') }}
                     className={cn('px-3 py-1 rounded-md text-[12px] font-medium transition-all',
-                      periodo===op.id ? 'bg-white text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
+                      periodo===op.id ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
                     {op.label}
                   </button>
                 ))}
@@ -324,7 +298,7 @@ export default function IAPage() {
                 variant="primary"
                 size="lg"
                 onClick={gerar}
-                disabled={status==='loading' || (!filialSel && filiaisAcesso.length > MAX_FILIAIS_SEM_SELECAO)}
+                disabled={status==='loading' || filiaisParam.length > MAX_FILIAIS_SEM_SELECAO}
                 loading={status==='loading'}
               >
                 {status!=='loading' && <Sparkles className="w-4 h-4" />}
@@ -335,10 +309,10 @@ export default function IAPage() {
         </>
       }
     >
-        {!filialSel && filiaisAcesso.length > MAX_FILIAIS_SEM_SELECAO && aba === 'analise' && (
+        {filiaisParam.length > MAX_FILIAIS_SEM_SELECAO && aba === 'analise' && (
           <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
             <span className="text-[13px] text-amber-700">
-              Você tem {filiaisAcesso.length} lojas. Selecione uma loja no filtro acima para gerar a análise.
+              Você tem {filiaisParam.length} lojas no escopo. Selecione uma loja na barra lateral para gerar a análise.
             </span>
           </div>
         )}
@@ -369,7 +343,7 @@ export default function IAPage() {
           ]).map(a => (
             <button key={a.id} onClick={() => setAba(a.id)}
               className={cn('flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[13px] font-medium transition-all',
-                aba===a.id ? 'bg-white text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
+                aba===a.id ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
               <a.icon className="w-3.5 h-3.5" /> {a.label}
             </button>
           ))}
@@ -446,7 +420,7 @@ export default function IAPage() {
                       className={cn('flex items-center gap-1.5 px-3 h-7 rounded-lg text-[12px] font-medium transition-all border',
                         salvoOk
                           ? 'bg-green-50 text-[var(--success)] border-green-200'
-                          : 'bg-white text-[var(--ink-muted)] border-[var(--border)] hover:border-[var(--acc-border)] hover:text-[var(--acc)]')}>
+                          : 'bg-[var(--surface)] text-[var(--ink-muted)] border-[var(--border)] hover:border-[var(--acc-border)] hover:text-[var(--acc)]')}>
                       <Save className="w-3 h-3" />
                       {salvando ? 'Salvando...' : salvoOk ? 'Salvo!' : 'Salvar análise'}
                     </button>
@@ -684,7 +658,7 @@ export default function IAPage() {
                             <span className="text-[16px] font-medium text-[var(--ink)]">{projecoes.pa}</span>
                             <span className="text-[13px] text-[var(--ink-ghost)] mb-0.5">/ meta {projecoes.metaPA}</span>
                           </div>
-                          <div className="h-1.5 bg-white rounded-full mt-2 overflow-hidden">
+                          <div className="h-1.5 bg-[var(--surface)] rounded-full mt-2 overflow-hidden">
                             <div className={cn('h-full rounded-full', projecoes.pa >= projecoes.metaPA ? 'bg-[var(--success)]' : 'bg-[var(--danger)]')}
                               style={{ width: `${Math.min((projecoes.pa/projecoes.metaPA)*100,100)}%` }} />
                           </div>
@@ -697,7 +671,7 @@ export default function IAPage() {
                             <span className="text-[16px] font-medium text-[var(--ink)]">{fmt.currency(projecoes.tm)}</span>
                             <span className="text-[13px] text-[var(--ink-ghost)] mb-0.5">/ {fmt.currency(projecoes.metaTM)}</span>
                           </div>
-                          <div className="h-1.5 bg-white rounded-full mt-2 overflow-hidden">
+                          <div className="h-1.5 bg-[var(--surface)] rounded-full mt-2 overflow-hidden">
                             <div className={cn('h-full rounded-full', projecoes.tm >= projecoes.metaTM ? 'bg-[var(--success)]' : 'bg-[var(--danger)]')}
                               style={{ width: `${Math.min((projecoes.tm/projecoes.metaTM)*100,100)}%` }} />
                           </div>
@@ -727,7 +701,7 @@ export default function IAPage() {
             ) : (
               <div className="flex flex-col gap-3">
                 {historico.map((h: any) => (
-                  <div key={h.ID} className="bg-white border border-[var(--border)] rounded-xl p-4 hover:border-[var(--acc-border)] transition-colors">
+                  <div key={h.ID} className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 hover:border-[var(--acc-border)] transition-colors">
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <div>
                         <div className="text-[12px] font-medium text-[var(--ink)]">{h.PERIODO_LABEL} — {h.NOME_FILIAL}</div>

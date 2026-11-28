@@ -8,15 +8,15 @@ import { SemVinculoChart }      from '@/features/clientes/components/SemVinculoC
 import { useKPIsVendedores }    from '@/features/vendedores/hooks/useVendedoresData'
 import { useSemVinculo }        from '@/features/clientes/hooks/useClientesData'
 import { useFiliais }           from '@/hooks/useFiliais'
-import { useFiltroFilial }      from '@/hooks/useFiltroFilial'
+import { useFiliaisAtivas }     from '@/hooks/useFiliaisAtivas'
 import { useContentLoading }    from '@/hooks/useSession'
 import { getMesAtual, cn }      from '@/lib/utils'
 
 type Aba = 'desempenho' | 'sem-vinculo'
 
 export default function VendedoresPage() {
-  const { data: filiais, isLoading: lFiliais } = useFiliais()
-  const { filialSel, setFilialSel, filiaisAtivas } = useFiltroFilial()
+  const { isLoading: lFiliais } = useFiliais()
+  const { filiaisAtivas } = useFiliaisAtivas()
   const [periodo,   setPeriodo]  = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
   const [aba,       setAba]       = useState<Aba>('desempenho')
 
@@ -48,11 +48,7 @@ export default function VendedoresPage() {
       subtitulo="Desempenho da equipe de vendas"
       loading={loading}
       actions={
-        <FiltroBar
-          periodo={periodo} onPeriodoChange={setPeriodo}
-          filiais={filiais} filialSelecionada={filialSel}
-          onFilialChange={setFilialSel} labelFilial="Loja"
-        />
+        <FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />
       }
     >
       {/* KPI strip */}
@@ -69,7 +65,7 @@ export default function VendedoresPage() {
             <button key={a.id} onClick={() => setAba(a.id)}
               className={cn('flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[11px] font-medium transition-all',
                 aba === a.id
-                  ? 'bg-white text-[var(--acc)] shadow-[var(--shadow-card)]'
+                  ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]'
                   : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
               <Icon className="w-3.5 h-3.5" />
               {a.label}

@@ -120,14 +120,14 @@ export default function LoginPage() {
                 Integrado com
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <div className="rounded-2xl bg-white px-5 py-3.5 shadow-sm">
+                <div className="rounded-2xl bg-[var(--surface)] px-5 py-3.5 shadow-sm">
                   <img
                     src={linxPosLogo}
                     alt="Linx POS"
                     className="h-9 w-auto object-contain"
                   />
                 </div>
-                <div className="rounded-2xl bg-white px-5 py-3.5 shadow-sm">
+                <div className="rounded-2xl bg-[var(--surface)] px-5 py-3.5 shadow-sm">
                   <img
                     src={linxMicrovixLogo}
                     alt="Linx Microvix"
@@ -164,7 +164,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-card2">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-card2">
             <form onSubmit={onLogin} className="px-7 pt-7 pb-7 flex flex-col gap-5">
               <div>
                 <h1 className="text-[22px] font-semibold text-[var(--ink)] tracking-[-0.02em] mb-1">

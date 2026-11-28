@@ -95,7 +95,7 @@ export function MetaContatoRetorno({ filiais, versao = 0 }: { filiais: string[];
           {PERIODOS.map(p => (
             <button key={p.id} type="button" onClick={() => setPeriodo(p.id)}
               className={cn('px-3 py-1 rounded-md text-[12px] font-medium transition-all',
-                periodo === p.id ? 'bg-white text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
+                periodo === p.id ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
               {p.label}
             </button>
           ))}

@@ -546,7 +546,7 @@ export default function AdminPage() {
               className={cn(
                 'flex items-center gap-2 px-5 h-11 rounded-[12px] text-[14px] font-medium transition-all whitespace-nowrap',
                 aba === a.id
-                  ? 'bg-white text-[var(--acc)] shadow-[var(--shadow-card)]'
+                  ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]'
                   : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]'
               )}
             >

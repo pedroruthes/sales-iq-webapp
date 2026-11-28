@@ -320,7 +320,7 @@ export function CrmModelosPanel({ codigoFilial, nomeFilial, filiais = [], onUsar
             return (
               <div
                 key={String(modelo.id)}
-                className="bg-white border border-[var(--border)] rounded-[14px] p-4 shadow-[var(--shadow-card)]"
+                className="bg-[var(--surface)] border border-[var(--border)] rounded-[14px] p-4 shadow-[var(--shadow-card)]"
               >
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2 min-w-0">

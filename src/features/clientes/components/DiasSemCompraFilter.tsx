@@ -94,7 +94,7 @@ export function DiasSemCompraFilter({ value, onChange, className }: Props) {
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-1.5 w-[280px] max-w-[calc(100vw-1.5rem)] bg-white border border-[var(--border)] rounded-xl shadow-card2 z-20 flex flex-col max-h-[min(420px,70vh)] overflow-hidden">
+          <div className="absolute right-0 top-full mt-1.5 w-[280px] max-w-[calc(100vw-1.5rem)] bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-card2 z-20 flex flex-col max-h-[min(420px,70vh)] overflow-hidden">
             <div className="overflow-y-auto py-1.5 min-h-0 flex-1">
               {DIAS_PRESETS.map((op) => (
                 <button
@@ -117,7 +117,7 @@ export function DiasSemCompraFilter({ value, onChange, className }: Props) {
               ))}
             </div>
 
-            <div className="border-t border-[var(--border)] pt-2 px-3 pb-2.5 shrink-0 bg-white">
+            <div className="border-t border-[var(--border)] pt-2 px-3 pb-2.5 shrink-0 bg-[var(--surface)]">
               <div className={cn('text-[12px] mb-1.5 font-medium', isCustom ? 'text-[var(--acc)]' : 'text-[var(--ink-ghost)]')}>
                 Personalizado
               </div>

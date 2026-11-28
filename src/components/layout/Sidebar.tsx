@@ -104,7 +104,7 @@ export function Sidebar() {
 
   return (
     <aside
-      className="bg-white border-r border-[var(--border)] flex flex-col shrink-0 h-full min-h-0"
+      className="bg-[var(--surface)] border-r border-[var(--border)] flex flex-col shrink-0 h-full min-h-0"
       style={{ width: 'var(--sidebar-w)' }}
     >
       <EscopoSelector />

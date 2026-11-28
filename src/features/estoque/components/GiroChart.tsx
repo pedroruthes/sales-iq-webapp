@@ -70,7 +70,7 @@ function PainelExplicativo({ tipo }: { tipo: 'giro' | 'cobertura' }) {
       </button>
 
       {aberto && (
-        <div className="px-4 py-4 bg-white flex flex-col gap-4 border-t border-[var(--border)]">
+        <div className="px-4 py-4 bg-[var(--surface)] flex flex-col gap-4 border-t border-[var(--border)]">
 
           {/* Definição */}
           <p className="text-[12px] text-[var(--ink-muted)] leading-relaxed">{exp.definicao}</p>

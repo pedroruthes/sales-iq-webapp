@@ -163,7 +163,7 @@ export function EscopoSelector() {
       {open && podeEscolher && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute left-3 top-full mt-2 w-72 z-40 bg-white border border-[var(--border)] rounded-2xl shadow-[var(--shadow-card2)] overflow-hidden">
+          <div className="absolute left-3 top-full mt-2 w-72 z-40 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-[var(--shadow-card2)] overflow-hidden">
             <div className="px-3.5 py-2.5 border-b border-[var(--border)]">
               <div className="text-[12px] font-medium text-[var(--ink-ghost)]">Selecionar escopo</div>
             </div>

@@ -15,17 +15,16 @@ import {
   useClientesResumo,
   useClientesDormentes, useRankingClientes, useSemVinculo,
 } from '@/features/clientes/hooks/useClientesData'
-import { useFiliais }               from '@/hooks/useFiliais'
 import { useFiltroFilial }          from '@/hooks/useFiltroFilial'
 import { useContentLoading }        from '@/hooks/useSession'
 import { getMesAtual, fmt, cn }     from '@/lib/utils'
-import { Users, UserPlus, Unlink, Moon, Building2, ChevronDown } from 'lucide-react'
+import { Users, UserPlus, Unlink, Moon } from 'lucide-react'
 
 function KPIMini({ label, valor, cor, icon: Icon }: {
   label: string; valor: string | number; cor?: string; icon?: any
 }) {
   return (
-    <div className="bg-white border border-[var(--border)] rounded-xl p-3 shadow-[var(--shadow-card)]">
+    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-3 shadow-[var(--shadow-card)]">
       <div className="flex items-center gap-2 mb-1.5">
         {Icon && <Icon className="w-3 h-3 text-[var(--ink-ghost)]" />}
         <span className="text-[9px] text-[var(--ink-ghost)] uppercase tracking-wide font-medium">{label}</span>
@@ -38,14 +37,11 @@ function KPIMini({ label, valor, cor, icon: Icon }: {
 }
 
 export default function ClientesPage() {
-  const { data: filiais, isLoading: lFiliais } = useFiliais()
-  const { filialSel, setFilialSel, filiaisAtivas } = useFiltroFilial()
-  const [periodo,   setPeriodo]   = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
-  const [menuFilial, setMenuFilial] = useState(false)
+  const { filiaisAtivas } = useFiltroFilial()
+  const [periodo, setPeriodo] = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
   const [diasRange, setDiasRange] = useState<DiasRange>(DEFAULT_DIAS_RANGE)
 
   const filiaisQuery = filiaisAtivas
-  const filialAtual  = filiais?.find(f => f.COD_FILIAL === filialSel)
 
   const { data: resumo, isFetching: fetchingResumo, error } = useClientesResumo(
     filiaisQuery, periodo.inicio, periodo.fim
@@ -60,7 +56,6 @@ export default function ClientesPage() {
 
   const hasScope = filiaisQuery.length > 0
   const loading = useContentLoading({
-    filiaisLoading: lFiliais,
     filiaisQuery,
     waiting: hasScope
       ? [resumo === undefined || fetchingResumo || fetchingDormentes]
@@ -76,34 +71,6 @@ export default function ClientesPage() {
       loading={loading}
       actions={
         <>
-          <div className="relative">
-            <button type="button" onClick={() => setMenuFilial(!menuFilial)}
-              className="filter-trigger">
-              <Building2 className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-              <span className="font-medium">{filialAtual?.FILIAL ?? 'Todas as lojas'}</span>
-              <ChevronDown className={cn('w-3.5 h-3.5 text-[var(--ink-ghost)] transition-transform', menuFilial && 'rotate-180')} />
-            </button>
-            {menuFilial && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                <div className="absolute left-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
-                  <button onClick={() => { setFilialSel(''); setMenuFilial(false) }}
-                    className={cn('flex items-center w-full px-3 py-2 text-[11px] transition-colors text-left',
-                      !filialSel ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                    Todas as lojas
-                  </button>
-                  {filiais?.map(f => (
-                    <button key={f.COD_FILIAL} onClick={() => { setFilialSel(f.COD_FILIAL); setMenuFilial(false) }}
-                      className={cn('flex items-center justify-between w-full px-3 py-2 text-[11px] transition-colors text-left',
-                        f.COD_FILIAL === filialSel ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                      <span className="truncate">{f.FILIAL || f.COD_FILIAL}</span>
-                      <span className="text-[9px] text-[var(--ink-ghost)] shrink-0 ml-1">{f.COD_FILIAL}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
           <FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />
           <DiasSemCompraFilter value={diasRange} onChange={setDiasRange} />
         </>

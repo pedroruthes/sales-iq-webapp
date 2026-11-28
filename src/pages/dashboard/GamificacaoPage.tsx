@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
-import { Trophy, Star, Zap, Target, Users, Plus, ChevronDown,
-         Medal, Crown, TrendingUp, Gift, Settings, ToggleLeft, ToggleRight } from 'lucide-react'
+import { Trophy, Star, Zap, Target, Plus, Gift, Settings, ToggleLeft, ToggleRight } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout'
 import { Card, Button, Modal } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useFiliais } from '@/hooks/useFiliais'
+import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
 import { cn, fmt } from '@/lib/utils'
 import axios from 'axios'
 
@@ -12,15 +12,6 @@ type Aba = 'ranking' | 'desafios' | 'config'
 
 const selectChevron =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")"
-
-const BADGES_INFO: Record<string, { icone: string; titulo: string; cor: string }> = {
-  rainha_pa:    { icone: '👑', titulo: 'Rainha do PA',      cor: 'bg-yellow-50 border-yellow-300 text-yellow-700' },
-  meta_batida:  { icone: '🎯', titulo: 'Meta Batida',       cor: 'bg-green-50 border-green-300 text-[var(--success)]' },
-  melhor_semana:{ icone: '⭐', titulo: 'Melhor da Semana',  cor: 'bg-blue-50 border-blue-300 text-blue-700' },
-  recuperadora: { icone: '💪', titulo: 'Recuperadora',      cor: 'bg-purple-50 border-purple-300 text-purple-700' },
-  pa1_campea:   { icone: '🏆', titulo: 'Campeã em Adicional', cor: 'bg-orange-50 border-orange-300 text-orange-700' },
-  top_faturamento: { icone: '💰', titulo: 'Top Faturamento', cor: 'bg-emerald-50 border-emerald-300 text-emerald-700' },
-}
 
 function badgesDoVendedor(badges: any[], v: any) {
   return badges.filter(b =>
@@ -39,11 +30,10 @@ const MEDALHA = (pos: number) => {
 export default function GamificacaoPage() {
   const user = useCurrentUser()
   const { data: filiais, isLoading: lFiliais } = useFiliais()
+  const { filiaisAtivas } = useFiliaisAtivas()
   const [aba,        setAba]        = useState<Aba>('ranking')
-  const [filialSel,  setFilialSel]  = useState('')
-  const [menuFilial, setMenuFilial] = useState(false)
   const [mes,        setMes]        = useState(new Date().getMonth()+1)
-  const [ano,        setAno]        = useState(new Date().getFullYear())
+  const [ano] = useState(new Date().getFullYear())
   const [ranking,    setRanking]    = useState<any[]>([])
   const [badges,     setBadges]     = useState<any[]>([])
   const [desafios,   setDesafios]   = useState<any[]>([])
@@ -59,10 +49,7 @@ export default function GamificacaoPage() {
   })
 
   const filiaisAcess = (filiais ?? []).filter(f => user.filiais.includes(f.COD_FILIAL.trim()))
-  const filiaisParam = filialSel ? [filialSel] : user.filiais
-  const nomeFilial   = filialSel
-    ? filiaisAcess.find(f => f.COD_FILIAL.trim() === filialSel)?.FILIAL ?? filialSel
-    : 'Todas as lojas'
+  const filiaisParam = filiaisAtivas
 
   const carregar = async () => {
     setLoading(true)
@@ -90,7 +77,7 @@ export default function GamificacaoPage() {
     finally { setLoading(false) }
   }
 
-  useEffect(() => { if (user.filiais.length || aba === 'config') carregar() }, [aba, filialSel, mes, ano])
+  useEffect(() => { if (filiaisParam.length || aba === 'config') carregar() }, [aba, filiaisParam.join(','), mes, ano])
 
   const salvarDesafio = async () => {
     setErroDesafio('')
@@ -131,10 +118,10 @@ export default function GamificacaoPage() {
 
   const pageLoading = useContentLoading({
     filiaisLoading: lFiliais,
-    filiaisQuery: user.filiais,
+    filiaisQuery: filiaisParam,
     waiting: aba === 'config'
       ? [loading]
-      : (user.filiais.length > 0 ? [loading] : []),
+      : (filiaisParam.length > 0 ? [loading] : []),
   })
 
   return (
@@ -144,32 +131,6 @@ export default function GamificacaoPage() {
       loading={pageLoading}
       actions={
         <>
-          {filiaisAcess.length > 1 && (
-            <div className="relative">
-              <button type="button" onClick={() => setMenuFilial(!menuFilial)}
-                className="filter-trigger">
-                <span className="max-w-[120px] truncate">{nomeFilial}</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-              {menuFilial && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                  <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
-                    <button onClick={() => { setFilialSel(''); setMenuFilial(false) }}
-                      className={cn('w-full px-3 py-2 text-[13px] text-left', !filialSel ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)]')}>
-                      Todas as lojas
-                    </button>
-                    {filiaisAcess.map(f => (
-                      <button key={f.COD_FILIAL} onClick={() => { setFilialSel(f.COD_FILIAL.trim()); setMenuFilial(false) }}
-                        className={cn('w-full px-3 py-2 text-[13px] text-left', filialSel===f.COD_FILIAL.trim() ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)]')}>
-                        {f.FILIAL}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
           <select value={mes} onChange={e => setMes(parseInt(e.target.value))}
             style={{ backgroundImage: selectChevron }}
             className="select-base !w-auto min-w-[120px]">
@@ -236,7 +197,7 @@ export default function GamificacaoPage() {
           ]).map(a => (
             <button key={a.id} onClick={() => setAba(a.id)}
               className={cn('flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[13px] font-medium transition-all',
-                aba===a.id ? 'bg-white text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
+                aba===a.id ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
               <a.icon className="w-3.5 h-3.5" /> {a.label}
             </button>
           ))}
@@ -263,7 +224,7 @@ export default function GamificacaoPage() {
                       const pos = i===1 ? 1 : i===0 ? 2 : 3
                       const real = i===1 ? 0 : i===0 ? 1 : 2
                       return (
-                        <div key={`${v.CODIGO_VENDEDOR}-${v.CODIGO_FILIAL_PADRAO}-${real}`} className={cn('bg-white border rounded-2xl p-4 text-center flex flex-col items-center gap-2',
+                        <div key={`${v.CODIGO_VENDEDOR}-${v.CODIGO_FILIAL_PADRAO}-${real}`} className={cn('bg-[var(--surface)] border rounded-2xl p-4 text-center flex flex-col items-center gap-2',
                           pos===1 ? 'border-yellow-300 shadow-[0_0_0_2px_rgba(234,179,8,0.2)]' : 'border-[var(--border)]',
                           pos===1 ? 'mt-0' : 'mt-4')}>
                           <div className="text-3xl">{MEDALHA(pos).icone}</div>
@@ -294,7 +255,7 @@ export default function GamificacaoPage() {
                   const vBadges = badgesDoVendedor(badges, v)
                   const isEu = user.isVendedora && v.CODIGO_VENDEDOR?.trim() === user.codigoVendedor?.trim()
                   return (
-                    <div key={`${v.CODIGO_VENDEDOR}-${v.CODIGO_FILIAL_PADRAO}-${i}`} className={cn('bg-white border rounded-xl p-3.5 flex items-center gap-3',
+                    <div key={`${v.CODIGO_VENDEDOR}-${v.CODIGO_FILIAL_PADRAO}-${i}`} className={cn('bg-[var(--surface)] border rounded-xl p-3.5 flex items-center gap-3',
                       isEu ? 'border-[var(--acc)] bg-[var(--acc-pale)]' : 'border-[var(--border)] hover:border-[var(--acc-border)]',
                       'transition-colors')}>
                       <div className={cn('text-[16px] w-8 text-center font-bold shrink-0', medal.cor)}>

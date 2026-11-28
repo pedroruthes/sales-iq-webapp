@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
-import { Star, TrendingUp, TrendingDown, ChevronDown, Settings,
-         Save, BarChart3, Target, RefreshCw, Info } from 'lucide-react'
+import { Star, Settings, Save, BarChart3, Info } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout'
 import { Card, Button } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useFiliais } from '@/hooks/useFiliais'
+import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
 import { cn, fmt } from '@/lib/utils'
 import axios from 'axios'
 
@@ -47,12 +47,11 @@ function ScoreCircle({ score }: { score: number }) {
 
 export default function ScorePage() {
   const user = useCurrentUser()
-  const { data: filiais, isLoading: lFiliais } = useFiliais()
+  const { isLoading: lFiliais } = useFiliais()
+  const { filiaisAtivas } = useFiliaisAtivas()
   const [aba,        setAba]        = useState<Aba>('ranking')
-  const [filialSel,  setFilialSel]  = useState('')
-  const [menuFilial, setMenuFilial] = useState(false)
   const [mes,        setMes]        = useState(new Date().getMonth()+1)
-  const [ano,        setAno]        = useState(new Date().getFullYear())
+  const [ano] = useState(new Date().getFullYear())
   const [scores,     setScores]     = useState<any[]>([])
   const [historico,  setHistorico]  = useState<any[]>([])
   const [config,     setConfig]     = useState({ pesoMeta:40, pesoPa:30, pesoTm:20, pesoPa1:10, pa1Ideal:35 })
@@ -60,11 +59,7 @@ export default function ScorePage() {
   const [salvando,   setSalvando]   = useState(false)
   const [snapshot,   setSnapshot]   = useState(false)
 
-  const filiaisAcess = (filiais ?? []).filter(f => user.filiais.includes(f.COD_FILIAL.trim()))
-  const filiaisParam = filialSel ? [filialSel] : user.filiais
-  const nomeFilial   = filialSel
-    ? filiaisAcess.find(f => f.COD_FILIAL.trim() === filialSel)?.FILIAL ?? filialSel
-    : 'Todas as lojas'
+  const filiaisParam = filiaisAtivas
 
   const carregar = async () => {
     setLoading(true)
@@ -86,7 +81,7 @@ export default function ScorePage() {
     finally { setLoading(false) }
   }
 
-  useEffect(() => { if (user.filiais.length) carregar() }, [aba, filialSel, mes, ano])
+  useEffect(() => { if (filiaisParam.length) carregar() }, [aba, filiaisParam.join(','), mes, ano])
 
   const salvarConfig = async () => {
     setSalvando(true)
@@ -126,8 +121,8 @@ export default function ScorePage() {
 
   const pageLoading = useContentLoading({
     filiaisLoading: lFiliais,
-    filiaisQuery: user.filiais,
-    waiting: aba === 'config' ? [] : (user.filiais.length > 0 ? [loading] : []),
+    filiaisQuery: filiaisParam,
+    waiting: aba === 'config' ? [] : (filiaisParam.length > 0 ? [loading] : []),
   })
 
   return (
@@ -137,32 +132,6 @@ export default function ScorePage() {
       loading={pageLoading}
       actions={
         <>
-          {filiaisAcess.length > 1 && (
-            <div className="relative">
-              <button type="button" onClick={() => setMenuFilial(!menuFilial)}
-                className="filter-trigger">
-                <span className="max-w-[120px] truncate">{nomeFilial}</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-              {menuFilial && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                  <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20">
-                    <button onClick={() => { setFilialSel(''); setMenuFilial(false) }}
-                      className={cn('w-full px-3 py-2 text-[13px] text-left', !filialSel ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)]')}>
-                      Todas as lojas
-                    </button>
-                    {filiaisAcess.map(f => (
-                      <button key={f.COD_FILIAL} onClick={() => { setFilialSel(f.COD_FILIAL.trim()); setMenuFilial(false) }}
-                        className={cn('w-full px-3 py-2 text-[13px] text-left', filialSel===f.COD_FILIAL.trim() ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)]')}>
-                        {f.FILIAL}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
           <select value={mes} onChange={e => setMes(parseInt(e.target.value))}
             style={{ backgroundImage: selectChevron }}
             className="select-base !w-auto min-w-[120px]">
@@ -232,7 +201,7 @@ export default function ScorePage() {
           ]).map(a => (
             <button key={a.id} onClick={() => setAba(a.id)}
               className={cn('flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[13px] font-medium transition-all',
-                aba===a.id ? 'bg-white text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
+                aba===a.id ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
               <a.icon className="w-3.5 h-3.5" /> {a.label}
             </button>
           ))}
@@ -254,11 +223,10 @@ export default function ScorePage() {
             ) : (
               <div className="flex flex-col gap-2">
                 {scores.map((s, i) => {
-                  const scoreCor = s.score >= 80 ? 'bg-green-500' : s.score >= 60 ? 'bg-amber-400' : s.score >= 40 ? 'bg-orange-500' : 'bg-red-500'
                   const isEu = user.isVendedora && s.codigoVendedor?.trim() === user.codigoVendedor?.trim()
                   return (
                     <div key={s.codigoVendedor + s.codigoFilial}
-                      className={cn('bg-white border rounded-xl p-4 transition-colors',
+                      className={cn('bg-[var(--surface)] border rounded-xl p-4 transition-colors',
                         isEu ? 'border-[var(--acc)] bg-[var(--acc-pale)]' : 'border-[var(--border)] hover:border-[var(--acc-border)]')}>
                       <div className="flex items-center gap-4">
                         {/* PosiÃ§Ã£o */}

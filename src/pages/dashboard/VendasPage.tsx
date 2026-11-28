@@ -10,21 +10,16 @@ import {
   useKPIsFilial, useFaturamentoDiario, useComparativo,
   useDistribuicaoPA, useVolumePorHora, useHeatmap,
 } from '@/features/vendas/hooks/useVendasData'
-import { useFiliais }     from '@/hooks/useFiliais'
 import { useFiltroFilial } from '@/hooks/useFiltroFilial'
 import { useContentLoading } from '@/hooks/useSession'
-import { getMesAtual, cn } from '@/lib/utils'
+import { getMesAtual } from '@/lib/utils'
 import { calcularPeriodoAnterior } from '@/lib/comparacao'
-import { Building2, ChevronDown } from 'lucide-react'
 
 export default function VendasPage() {
-  const { data: filiais, isLoading: lFiliais } = useFiliais()
-  const { filialSel, setFilialSel, filiaisAtivas, podeEscolher } = useFiltroFilial()
-  const [periodo,    setPeriodo]    = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
-  const [menuFilial, setMenuFilial] = useState(false)
+  const { filiaisAtivas } = useFiltroFilial()
+  const [periodo, setPeriodo] = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
 
   const filiaisQuery = filiaisAtivas
-  const filialAtual  = filiais?.find(f => f.COD_FILIAL === filialSel)
 
   const periodoAnt = calcularPeriodoAnterior(periodo.inicio, periodo.fim, 'mesmo_periodo')
   const { data: kpis, isFetching: fetchingKpis, error } = useKPIsFilial(
@@ -40,7 +35,6 @@ export default function VendasPage() {
 
   const hasScope = filiaisQuery.length > 0
   const loading = useContentLoading({
-    filiaisLoading: lFiliais,
     filiaisQuery,
     waiting: hasScope ? [kpis === undefined || fetchingKpis] : [],
   })
@@ -69,39 +63,7 @@ export default function VendasPage() {
       subtitulo="Comparando com o período anterior equivalente"
       loading={loading}
       actions={
-        <>
-          {podeEscolher && (
-          <div className="relative">
-            <button type="button" onClick={() => setMenuFilial(!menuFilial)}
-              className="filter-trigger">
-              <Building2 className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-              <span className="font-medium">{filialAtual?.FILIAL ?? 'Todas as lojas'}</span>
-              <ChevronDown className={cn('w-3.5 h-3.5 text-[var(--ink-ghost)] transition-transform', menuFilial && 'rotate-180')} />
-            </button>
-            {menuFilial && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                <div className="absolute left-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
-                  <button onClick={() => { setFilialSel(''); setMenuFilial(false) }}
-                    className={cn('flex items-center w-full px-3 py-2 text-[11px] transition-colors text-left border-b border-[var(--border)]',
-                      !filialSel ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                    Todas as lojas
-                  </button>
-                  {filiais?.map(f => (
-                    <button key={f.COD_FILIAL} onClick={() => { setFilialSel(f.COD_FILIAL); setMenuFilial(false) }}
-                      className={cn('flex items-center justify-between w-full px-3 py-2 text-[11px] transition-colors text-left',
-                        f.COD_FILIAL === filialSel ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                      <span className="truncate">{f.FILIAL || f.COD_FILIAL}</span>
-                      <span className="text-[9px] text-[var(--ink-ghost)] shrink-0 ml-1">{f.COD_FILIAL}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-          )}
-          <FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />
-        </>
+        <FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />
       }
     >
       {/* KPIs — todos respeitam o filtro de período */}

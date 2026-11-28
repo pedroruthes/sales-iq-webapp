@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
-import { Plus, ClipboardList, Play, CheckSquare, Zap, ChevronDown,
-         ChevronRight, Brain, Target, TrendingUp, TrendingDown,
+import { Plus, ClipboardList, Play, CheckSquare, ChevronDown,
+         ChevronRight, Brain, TrendingUp, TrendingDown,
          Clock, CheckCircle, XCircle, AlertTriangle, Lightbulb } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout'
 import { Card, Button, Modal } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useFiliais } from '@/hooks/useFiliais'
-import { cn, fmt } from '@/lib/utils'
+import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
+import { cn } from '@/lib/utils'
 import axios from 'axios'
 
 type Status = 'todos' | 'planejado' | 'em_execucao' | 'checando' | 'concluido' | 'cancelado'
@@ -47,9 +48,8 @@ const INDICADORES = [
 export default function PDCAPage() {
   const user    = useCurrentUser()
   const { data: filiais, isLoading: lFiliais } = useFiliais()
+  const { filiaisAtivas } = useFiliaisAtivas()
   const [filtroStatus, setFiltroStatus] = useState<Status>('todos')
-  const [filialSel,    setFilialSel]    = useState('')
-  const [menuFilial,   setMenuFilial]   = useState(false)
   const [pdcas,        setPdcas]        = useState<any[]>([])
   const [loading,      setLoading]      = useState(true)
   const [expandido,    setExpandido]    = useState<number | null>(null)
@@ -62,10 +62,7 @@ export default function PDCAPage() {
   })
 
   const filiaisAcess = (filiais ?? []).filter(f => user.filiais.includes(f.COD_FILIAL.trim()))
-  const filiaisParam = filialSel ? [filialSel] : user.filiais
-  const nomeFilial   = filialSel
-    ? filiaisAcess.find(f => f.COD_FILIAL.trim() === filialSel)?.FILIAL ?? filialSel
-    : 'Todas as lojas'
+  const filiaisParam = filiaisAtivas
 
   const carregar = async () => {
     setLoading(true)
@@ -78,7 +75,7 @@ export default function PDCAPage() {
     finally { setLoading(false) }
   }
 
-  useEffect(() => { if (user.filiais.length) carregar() }, [filialSel, filtroStatus, user.filiais])
+  useEffect(() => { if (filiaisParam.length) carregar() }, [filiaisParam.join(','), filtroStatus])
 
   // Sugere baseline/meta ao escolher indicador CRM
   useEffect(() => {
@@ -151,8 +148,8 @@ export default function PDCAPage() {
 
   const pageLoading = useContentLoading({
     filiaisLoading: lFiliais,
-    filiaisQuery: user.filiais,
-    waiting: user.filiais.length > 0 ? [loading] : [],
+    filiaisQuery: filiaisParam,
+    waiting: filiaisParam.length > 0 ? [loading] : [],
   })
 
   return (
@@ -161,37 +158,9 @@ export default function PDCAPage() {
       subtitulo="Ciclo de melhoria contínua"
       loading={pageLoading}
       actions={
-        <>
-          {filiaisAcess.length > 1 && (
-            <div className="relative">
-              <button type="button" onClick={() => setMenuFilial(!menuFilial)}
-                className="filter-trigger">
-                <span className="max-w-[120px] truncate">{nomeFilial}</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-              {menuFilial && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                  <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20">
-                    <button onClick={() => { setFilialSel(''); setMenuFilial(false) }}
-                      className={cn('w-full px-3 py-2 text-[13px] text-left', !filialSel ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)]')}>
-                      Todas as lojas
-                    </button>
-                    {filiaisAcess.map(f => (
-                      <button key={f.COD_FILIAL} onClick={() => { setFilialSel(f.COD_FILIAL.trim()); setMenuFilial(false) }}
-                        className={cn('w-full px-3 py-2 text-[13px] text-left', filialSel===f.COD_FILIAL.trim() ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)]')}>
-                        {f.FILIAL}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-          <Button variant="primary" size="lg" onClick={() => setModal(true)}>
-            <Plus className="w-4 h-4" /> Novo PDCA
-          </Button>
-        </>
+        <Button variant="primary" size="lg" onClick={() => setModal(true)}>
+          <Plus className="w-4 h-4" /> Novo PDCA
+        </Button>
       }
     >
         {/* Fluxo PDCA visual */}
@@ -212,12 +181,12 @@ export default function PDCAPage() {
           ))}
           <button onClick={() => setFiltroStatus('cancelado' as Status)}
             className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-all',
-              filtroStatus==='cancelado' ? 'bg-gray-100 text-gray-600 border-gray-300' : 'bg-white text-[var(--ink-ghost)] border-[var(--border)]')}>
+              filtroStatus==='cancelado' ? 'bg-gray-100 text-gray-600 border-gray-300' : 'bg-[var(--surface)] text-[var(--ink-ghost)] border-[var(--border)]')}>
             Cancelados ({pdcas.filter(p => p.STATUS === 'cancelado').length})
           </button>
           <button onClick={() => setFiltroStatus('todos')}
             className={cn('px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-all',
-              filtroStatus==='todos' ? 'bg-[var(--acc-pale)] text-[var(--acc)] border-[var(--acc-border)]' : 'bg-white text-[var(--ink-ghost)] border-[var(--border)]')}>
+              filtroStatus==='todos' ? 'bg-[var(--acc-pale)] text-[var(--acc)] border-[var(--acc-border)]' : 'bg-[var(--surface)] text-[var(--ink-ghost)] border-[var(--border)]')}>
             Todos ({pdcas.length})
           </button>
         </div>
@@ -242,12 +211,11 @@ export default function PDCAPage() {
           <div className="flex flex-col gap-3">
             {pdcas.map(p => {
               const st   = STATUS_INFO[p.STATUS] ?? STATUS_INFO.planejado
-              const StIcon = st.icon
               const aberto = expandido === p.ID
               const etapaAtual = p.STATUS === 'planejado' ? 'P' : p.STATUS === 'em_execucao' ? 'D' : p.STATUS === 'checando' ? 'C' : 'A'
 
               return (
-                <div key={p.ID} className="bg-white border border-[var(--border)] rounded-xl overflow-hidden hover:border-[var(--acc-border)] transition-colors">
+                <div key={p.ID} className="bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden hover:border-[var(--acc-border)] transition-colors">
                   {/* Linha do status colorida */}
                   <div className={cn('h-1', p.STATUS==='planejado'?'bg-blue-400':p.STATUS==='em_execucao'?'bg-amber-400':p.STATUS==='checando'?'bg-purple-400':p.STATUS==='concluido'?'bg-[var(--success)]':'bg-gray-300')} />
 
@@ -305,7 +273,7 @@ export default function PDCAPage() {
                         return (
                           <div key={e} className="flex items-center gap-1">
                             <div className={cn('w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-bold border',
-                              feito ? 'bg-[var(--acc)] text-white border-[var(--acc)]' : 'bg-white text-[var(--ink-ghost)] border-[var(--border)]')}>
+                              feito ? 'bg-[var(--acc)] text-white border-[var(--acc)]' : 'bg-[var(--surface)] text-[var(--ink-ghost)] border-[var(--border)]')}>
                               {e}
                             </div>
                             {i < 3 && <div className={cn('w-6 h-0.5', feito && i < idxAtual ? 'bg-[var(--acc)]' : 'bg-[var(--border)]')} />}

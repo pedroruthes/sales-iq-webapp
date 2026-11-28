@@ -50,7 +50,7 @@ export function Modal({
       <div className="absolute inset-0 bg-black/35 backdrop-blur-[2px]" onClick={handleBackdrop} />
       <div
         className={cn(
-          'relative bg-white rounded-2xl shadow-[var(--shadow-card2)] w-full max-h-[90vh] flex flex-col border border-[var(--border)]',
+          'relative bg-[var(--surface)] rounded-2xl shadow-[var(--shadow-card2)] w-full max-h-[90vh] flex flex-col border border-[var(--border)]',
           sizes[size],
           className
         )}

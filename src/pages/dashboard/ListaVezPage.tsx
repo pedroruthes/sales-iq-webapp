@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Users, Zap, Pause, Play, PhoneCall, CheckCircle2, XCircle,
   Settings, History, LayoutList, Trash2, Clock, TrendingUp,
-  AlertTriangle, ChevronDown, UserPlus, LogOut, Search,
+  AlertTriangle, UserPlus, LogOut, Search,
 } from 'lucide-react'
 import axios from 'axios'
 import { DashboardLayout } from '@/components/layout'
 import { Card, Button, SectionTitle } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useFiliais } from '@/hooks/useFiliais'
+import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
 import { cn, fmt } from '@/lib/utils'
 
 type Aba = 'balcao' | 'painel' | 'historico' | 'config'
@@ -113,9 +114,8 @@ const STATUS_COR: Record<string, string> = {
 export default function ListaVezPage() {
   const user = useCurrentUser()
   const { data: filiais, isLoading: lFiliais } = useFiliais()
+  const { filiaisAtivas } = useFiliaisAtivas()
   const [aba, setAba] = useState<Aba>('balcao')
-  const [filialSel, setFilialSel] = useState('')
-  const [menuFilial, setMenuFilial] = useState(false)
   const [estado, setEstado] = useState<Estado | null>(null)
   const [vendedores, setVendedores] = useState<VendedorOpt[]>([])
   const [historico, setHistorico] = useState<Evento[]>([])
@@ -144,12 +144,9 @@ export default function ListaVezPage() {
     valorMinCodigo: 500,
   })
 
-  const filiaisAcess = (filiais ?? []).filter((f) =>
-    user.filiais.map((x) => x.trim()).includes(f.COD_FILIAL.trim())
-  )
-  const filial = filialSel || filiaisAcess[0]?.COD_FILIAL?.trim() || ''
+  const filial = filiaisAtivas[0] ?? ''
   const nomeFilial =
-    filiaisAcess.find((f) => f.COD_FILIAL.trim() === filial)?.FILIAL ?? filial
+    filiais?.find((f) => f.COD_FILIAL.trim() === filial)?.FILIAL ?? filial
 
   const isGerente =
     user.isAdmin || user.isDono || user.isGerenteLoja || user.isSupervisora || user.isProprietario
@@ -216,10 +213,6 @@ export default function ListaVezPage() {
       setHistorico([])
     }
   }, [filial])
-
-  useEffect(() => {
-    if (!filialSel && filiaisAcess[0]) setFilialSel(filiaisAcess[0].COD_FILIAL.trim())
-  }, [filiaisAcess, filialSel])
 
   useEffect(() => {
     if (!filial) return
@@ -296,7 +289,7 @@ export default function ListaVezPage() {
 
   const pageLoading = useContentLoading({
     filiaisLoading: lFiliais,
-    filiaisQuery: user.filiais,
+    filiaisQuery: filiaisAtivas,
     waiting: filial ? [loading] : [],
   })
 
@@ -313,43 +306,7 @@ export default function ListaVezPage() {
       subtitulo="Fila de atendimento por ordem de chegada"
       loading={pageLoading}
       actions={
-        <>
-          {filiaisAcess.length > 1 && (
-            <div className="relative">
-              <button type="button" onClick={() => setMenuFilial(!menuFilial)} className="filter-trigger">
-                <span className="max-w-[140px] truncate">{nomeFilial}</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-              {menuFilial && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                  <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
-                    {filiaisAcess.map((f) => (
-                      <button
-                        key={f.COD_FILIAL}
-                        type="button"
-                        onClick={() => {
-                          setFilialSel(f.COD_FILIAL.trim())
-                          setMenuFilial(false)
-                          setVendedorSel('')
-                        }}
-                        className={cn(
-                          'w-full px-3 py-2 text-[13px] text-left',
-                          filial === f.COD_FILIAL.trim()
-                            ? 'bg-[var(--acc-pale)] text-[var(--acc)]'
-                            : 'hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)]'
-                        )}
-                      >
-                        {f.FILIAL}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-          {msg && <span className="text-[12px] text-[var(--success)]">{msg}</span>}
-        </>
+        msg && <span className="text-[12px] text-[var(--success)]">{msg}</span>
       }
     >
       {!filial ? (
@@ -372,7 +329,7 @@ export default function ListaVezPage() {
                   className={cn(
                     'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-medium transition-colors',
                     aba === a.id
-                      ? 'bg-white text-[var(--acc)] shadow-sm'
+                      ? 'bg-[var(--surface)] text-[var(--acc)] shadow-sm'
                       : 'text-[var(--ink-ghost)] hover:text-[var(--ink)]'
                   )}
                 >

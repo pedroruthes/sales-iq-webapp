@@ -1,14 +1,15 @@
-import { signOut, useSession } from '@/lib/next-auth-react'
+import { useSession } from '@/lib/next-auth-react'
+import { useAuth } from '@/auth/AuthContext'
 import Link from '@/lib/Link'
-import { useRouter } from '@/lib/navigation'
 import {
   BarChart3, ChevronDown, Bell, LogOut, User, ChevronRight, Sparkles, X,
-  BookOpen, Target, HelpCircle, Settings,
+  BookOpen, Target, HelpCircle, Settings, Moon, Sun,
 } from 'lucide-react'
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { useLicenca } from '@/hooks/useLicenca'
+import { useTheme } from '@/theme/ThemeContext'
 import { cn } from '@/lib/utils'
 
 const PERFIL_LABEL: Record<string, string> = {
@@ -40,11 +41,20 @@ export function Topbar({ titulo, breadcrumb }: {
   breadcrumb?: { label: string; href?: string }[]
 }) {
   const { data: session } = useSession()
-  const router = useRouter()
+  const { logout } = useAuth()
+  const { resolved, toggle } = useTheme()
+  const queryClient = useQueryClient()
   const [menu, setMenu] = useState(false)
   const [notif, setNotif] = useState(false)
   const [aba, setAba] = useState<'alertas' | 'novidades'>('alertas')
   const { data: licenca } = useLicenca()
+
+  const handleLogout = async () => {
+    setMenu(false)
+    queryClient.clear()
+    await logout()
+    window.location.assign('/login')
+  }
 
   const dispensarAlerta = async (key: string) => {
     try {
@@ -145,6 +155,15 @@ export function Topbar({ titulo, breadcrumb }: {
       </nav>
 
       <div className="flex items-center gap-0.5 shrink-0">
+        <button
+          type="button"
+          onClick={toggle}
+          className={iconBtn}
+          title={resolved === 'dark' ? 'Modo claro' : 'Modo escuro'}
+          aria-label={resolved === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+        >
+          {resolved === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+        </button>
         <Link href="/dashboard/diario" className={iconBtn} title="Diário de ações" aria-label="Diário de ações">
           <BookOpen className="w-5 h-5" />
         </Link>
@@ -179,7 +198,7 @@ export function Topbar({ titulo, breadcrumb }: {
           {notif && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setNotif(false)} />
-              <div className="absolute right-0 top-full mt-2 w-[360px] bg-white border border-[var(--border)] rounded-2xl shadow-[var(--shadow-card2)] z-20 overflow-hidden">
+              <div className="absolute right-0 top-full mt-2 w-[360px] bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-[var(--shadow-card2)] z-20 overflow-hidden">
                 <div className="px-4 pt-3.5 pb-2 flex items-center justify-between">
                   <div>
                     <div className="text-[14px] font-semibold text-[var(--ink)] leading-snug">Notificações</div>
@@ -202,7 +221,7 @@ export function Topbar({ titulo, breadcrumb }: {
                     onClick={() => setAba('alertas')}
                     className={cn(
                       'flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors',
-                      aba === 'alertas' ? 'bg-white text-[var(--ink)] shadow-sm' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]'
+                      aba === 'alertas' ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]'
                     )}
                   >
                     Alertas
@@ -217,7 +236,7 @@ export function Topbar({ titulo, breadcrumb }: {
                     onClick={() => { setAba('novidades'); marcarNovidadesLidas() }}
                     className={cn(
                       'flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors',
-                      aba === 'novidades' ? 'bg-white text-[var(--ink)] shadow-sm' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]'
+                      aba === 'novidades' ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]'
                     )}
                   >
                     Novidades
@@ -322,7 +341,7 @@ export function Topbar({ titulo, breadcrumb }: {
           {menu && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
-              <div className="absolute right-0 top-full mt-2 w-64 bg-white border border-[var(--border)] rounded-2xl py-1.5 shadow-[var(--shadow-card2)] z-20 overflow-hidden">
+              <div className="absolute right-0 top-full mt-2 w-64 bg-[var(--surface)] border border-[var(--border)] rounded-2xl py-1.5 shadow-[var(--shadow-card2)] z-20 overflow-hidden">
                 <div className="px-4 py-3.5 border-b border-[var(--border)] flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-[var(--acc)] flex items-center justify-center text-[13px] font-semibold text-white shrink-0">
                     {iniciais}
@@ -349,7 +368,7 @@ export function Topbar({ titulo, breadcrumb }: {
                   </Link>
                   <button
                     type="button"
-                    onClick={async () => { setMenu(false); await signOut({ redirect: false }); router.push('/login') }}
+                    onClick={() => { void handleLogout() }}
                     className="flex items-center gap-2.5 w-full px-4 py-2.5 text-[13px] text-[var(--danger)] hover:bg-[var(--danger-bg)] transition-colors leading-snug"
                   >
                     <LogOut className="w-4 h-4" /> Sair

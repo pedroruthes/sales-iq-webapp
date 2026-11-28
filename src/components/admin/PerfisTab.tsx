@@ -174,7 +174,7 @@ export function PerfisTab() {
               'px-3.5 py-2 rounded-xl text-[13px] font-medium border transition-colors text-left',
               perfilAtivo === p.id
                 ? 'bg-[var(--acc)] text-white border-[var(--acc)] shadow-sm'
-                : 'bg-white text-[var(--ink-muted)] border-[var(--border)] hover:border-[var(--acc-border)] hover:text-[var(--ink)]'
+                : 'bg-[var(--surface)] text-[var(--ink-muted)] border-[var(--border)] hover:border-[var(--acc-border)] hover:text-[var(--ink)]'
             )}
           >
             <span className="block">{p.label}</span>
@@ -259,7 +259,7 @@ export function PerfisTab() {
                               )}
                             >
                               <span
-                                className="inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform"
+                                className="inline-block h-3.5 w-3.5 rounded-full bg-[var(--surface)] transition-transform"
                                 style={{ transform: ac[acao] ? 'translateX(18px)' : 'translateX(2px)' }}
                               />
                             </button>

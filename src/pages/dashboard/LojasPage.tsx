@@ -1,8 +1,8 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from '@/lib/navigation'
 import { startOfMonth, endOfMonth, subMonths } from 'date-fns'
-import { Building2, ArrowLeftRight } from 'lucide-react'
-import { DashboardLayout }       from '@/components/layout'
+import { ArrowLeftRight } from 'lucide-react'
+import { DashboardLayout, isEscopoGrupo } from '@/components/layout'
 import { ErrorBox, FiltroBar, Card, SectionTitle, PageHeader, type Periodo } from '@/components/ui'
 import { MetaStrip }             from '@/features/lojas/components/MetaStrip'
 import { ScorePerformance }      from '@/features/lojas/components/ScorePerformance'
@@ -16,6 +16,7 @@ import { useKPIsVendedores }     from '@/features/vendedores/hooks/useVendedores
 import { useCurvaABC, useProdutosParados, useGiroPorGrupo } from '@/features/estoque/hooks/useEstoqueData'
 import { useClientesResumo, useAniversariantes } from '@/features/clientes/hooks/useClientesData'
 import { useFiliais }            from '@/hooks/useFiliais'
+import { useFiliaisAtivas }      from '@/hooks/useFiliaisAtivas'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useEscopoFilial }       from '@/components/layout'
 import { getMesAtual, fmt, cn }  from '@/lib/utils'
@@ -25,12 +26,12 @@ function LojasPageInner() {
   const user = useCurrentUser()
   const { data: filiais, isLoading: lFiliais } = useFiliais()
   const { codigo: escopo, setEscopo } = useEscopoFilial()
+  const { filiaisAtivas, codigoEscopo } = useFiliaisAtivas()
   const searchParams = useSearchParams()
   const filialParam = searchParams.get('filial')
   const [periodo, setPeriodo]     = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
-  const [buscaLoja, setBuscaLoja] = useState('')
 
-  const filialSel = escopo || filialParam || ''
+  const filialSel = codigoEscopo && !isEscopoGrupo(codigoEscopo) ? codigoEscopo : ''
 
   useEffect(() => {
     if (filialParam && filialParam !== escopo) {
@@ -43,18 +44,8 @@ function LojasPageInner() {
     fim:    endOfMonth(subMonths(new Date(periodo.inicio), 1)),
   }
 
-  // Sem filial selecionada: supervisora/proprietário vê todas; demais precisam de loja
-  const filiaisLoja = filialSel
-    ? [filialSel]
-    : (user.isSupervisora || user.isProprietario || user.isAdmin)
-      ? user.filiais
-      : []
+  const filiaisLoja = filiaisAtivas
   const filialAtual = filiais?.find(f => f.COD_FILIAL === filialSel)
-  const filiaisFiltradas = (filiais ?? []).filter(f => {
-    const q = buscaLoja.trim().toLowerCase()
-    if (!q) return true
-    return (f.FILIAL || '').toLowerCase().includes(q) || f.COD_FILIAL.toLowerCase().includes(q)
-  })
 
   // Dados da loja
   const { data: kpis, isFetching: fetchingKpis, error } = useKPIsFilial(
@@ -85,13 +76,12 @@ function LojasPageInner() {
     : 0
 
   // Posição na rede
-  const posicaoRede = kpisRede
+  const posicaoRede = filialSel && kpisRede
     ? [...kpisRede].sort((a,b) => b.faturamento - a.faturamento)
         .findIndex(k => k.codigoFilial === filialSel) + 1
     : null
 
   // Médias da rede para comparação
-  const mediaRedePA  = kpisRede?.length ? kpisRede.reduce((a,k) => a + k.pecasAtendimento, 0) / kpisRede.length : 0
   const mediaRedeTM  = kpisRede?.length ? kpisRede.reduce((a,k) => a + k.faturamento, 0) / kpisRede.reduce((a,k) => a + k.totalVendas, 0) : 0
 
   const giroMedio = giro?.length
@@ -106,104 +96,8 @@ function LojasPageInner() {
     <DashboardLayout
       titulo={tituloLoja}
       breadcrumbExtra={filialSel ? [{ label: tituloLoja }] : undefined}
-      bare
       loading={loading}
     >
-      <div className="flex h-full min-h-0">
-
-        {/* Lista de lojas */}
-        <aside className="w-[240px] shrink-0 border-r border-[var(--border)] flex flex-col bg-white min-h-0">
-          <div className="px-4 pt-5 pb-3 border-b border-[var(--border)] shrink-0">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-ghost)] mb-1">
-              Lojas
-            </div>
-            <div className="text-[14px] font-semibold text-[var(--ink)] leading-snug">
-              {filiais?.length ?? 0} disponíveis
-            </div>
-            <div className="relative mt-3">
-              <Building2 className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-ghost)]" />
-              <input
-                value={buscaLoja}
-                onChange={e => setBuscaLoja(e.target.value)}
-                placeholder="Buscar loja…"
-                className="input-base pl-9"
-              />
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto py-2 px-2 min-h-0">
-            {filiaisFiltradas.map(f => {
-              const ativa = f.COD_FILIAL === filialSel
-              return (
-                <button
-                  key={f.COD_FILIAL}
-                  type="button"
-                  onClick={() => setEscopo(f.COD_FILIAL)}
-                  className={cn(
-                    'w-full flex items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left transition-colors mb-0.5',
-                    ativa
-                      ? 'bg-[var(--acc)] text-white shadow-sm'
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                  )}
-                >
-                  <div className={cn(
-                    'w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0 text-[11px] font-semibold',
-                    ativa ? 'bg-white/20 text-white' : 'bg-[var(--acc-pale)] text-[var(--acc)]'
-                  )}>
-                    {(f.FILIAL || f.COD_FILIAL).slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className={cn('text-[13px] font-medium truncate leading-snug', ativa ? 'text-white' : 'text-[var(--ink)]')}>
-                      {f.FILIAL || f.COD_FILIAL}
-                    </div>
-                    <div className={cn('text-[11px] truncate leading-normal', ativa ? 'text-white/70' : 'text-[var(--ink-ghost)]')}>
-                      Cód. {f.COD_FILIAL}
-                    </div>
-                  </div>
-                </button>
-              )
-            })}
-            {filiaisFiltradas.length === 0 && (
-              <div className="px-3 py-8 text-center text-[13px] text-[var(--ink-ghost)]">
-                Nenhuma loja encontrada
-              </div>
-            )}
-          </div>
-
-          <div className="border-t border-[var(--border)] p-3 shrink-0 space-y-2">
-            {kpi && <ScorePerformance kpi={kpi} />}
-            {posicaoRede ? (
-              <div className="rounded-[12px] bg-[var(--acc-pale)] px-3 py-2.5 flex items-center justify-between">
-                <div>
-                  <div className="text-[11px] text-[var(--ink-ghost)] font-medium">Posição na rede</div>
-                  <div className="text-[18px] font-semibold text-[var(--acc)] leading-none mt-1">
-                    {posicaoRede}º
-                    <span className="text-[12px] font-medium text-[var(--ink-faint)] ml-1">
-                      de {kpisRede?.length}
-                    </span>
-                  </div>
-                </div>
-                <Link
-                  href="/dashboard/comparativo"
-                  className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--acc)] hover:underline"
-                >
-                  <ArrowLeftRight className="w-3.5 h-3.5" /> vs Rede
-                </Link>
-              </div>
-            ) : (
-              <Link
-                href="/dashboard/comparativo"
-                className="flex items-center justify-center gap-1.5 text-[13px] font-medium text-[var(--acc)] hover:bg-[var(--acc-pale)] rounded-[10px] py-2 transition-colors"
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5" /> Comparar vs Rede
-              </Link>
-            )}
-          </div>
-        </aside>
-
-        {/* Conteúdo principal */}
-        <div className="flex-1 overflow-y-auto min-w-0">
-          <div className="page-content">
             <PageHeader
               title={tituloLoja}
               subtitle="Visão detalhada da loja selecionada"
@@ -222,6 +116,26 @@ function LojasPageInner() {
               }
             />
 
+            {kpi && (
+              <div className="grid grid-cols-[1fr_auto] gap-3 items-stretch">
+                <ScorePerformance kpi={kpi} />
+                {posicaoRede && (
+                  <div className="rounded-[12px] bg-[var(--acc-pale)] px-4 py-3 flex items-center gap-5">
+                    <div>
+                      <div className="text-[11px] text-[var(--ink-ghost)] font-medium">Posição na rede</div>
+                      <div className="text-[18px] font-semibold text-[var(--acc)] leading-none mt-1">
+                        {posicaoRede}º
+                        <span className="text-[12px] font-medium text-[var(--ink-faint)] ml-1">de {kpisRede?.length}</span>
+                      </div>
+                    </div>
+                    <Link href="/dashboard/comparativo" className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--acc)] hover:underline">
+                      <ArrowLeftRight className="w-3.5 h-3.5" /> vs Rede
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Meta strip */}
             {kpi && <MetaStrip kpi={kpi} variacaoFat={variacaoFat} />}
 
@@ -239,7 +153,7 @@ function LojasPageInner() {
                   <div
                     key={item.label}
                     className={cn(
-                      'bg-white border border-[var(--border)] border-l-4 rounded-xl p-3.5 shadow-[var(--shadow-card)]',
+                      'bg-[var(--surface)] border border-[var(--border)] border-l-4 rounded-xl p-3.5 shadow-[var(--shadow-card)]',
                       item.cor === 'success' ? 'border-l-[var(--success)]'
                         : item.cor === 'danger' ? 'border-l-[var(--danger)]'
                           : item.cor === 'warn' ? 'border-l-[var(--warn)]'
@@ -311,9 +225,6 @@ function LojasPageInner() {
             {/* Card de IA */}
             <CardIA kpis={kpis ?? []} filiais={filiaisLoja} periodoInicio={periodo.inicio} periodoFim={periodo.fim} />
 
-          </div>
-        </div>
-      </div>
     </DashboardLayout>
   )
 }

@@ -67,7 +67,7 @@ export function KPICard({
     <div
       onClick={onClick}
       className={cn(
-        'bg-white border border-[var(--border)] border-l-4 rounded-xl p-3.5 relative group',
+        'bg-[var(--surface)] border border-[var(--border)] border-l-4 rounded-xl p-3.5 relative group',
         BORDER[destaque],
         'shadow-card transition-all duration-200',
         'hover:shadow-card2',

@@ -1,16 +1,15 @@
 import { useState, useEffect } from 'react'
-import { format, subDays, subMonths } from 'date-fns'
+import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import {
-  Heart, Moon, Crown, Cake, Users, MessageCircle,
-  Mail, Send, ChevronDown, Filter, Sparkles,
-  Phone, Star, TrendingDown, Gift, CheckCircle,
-  Clock, AlertTriangle, Copy, Edit2, X
+  Moon, Crown, Cake, MessageCircle, Mail, Send,
+  Sparkles, TrendingDown, Edit2
 } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout'
 import { Card, SectionTitle, Badge } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useFiliais }     from '@/hooks/useFiliais'
+import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
 import { fmt, cn, upperNome } from '@/lib/utils'
 import axios              from 'axios'
 import { MetaContatoRetorno } from '@/features/crm/components/MetaContatoRetorno'
@@ -132,9 +131,8 @@ function ClienteRow({
 export default function CRMPage() {
   const user = useCurrentUser()
   const { data: filiais, isLoading: lFiliais } = useFiliais()
+  const { filiaisAtivas } = useFiliaisAtivas()
   const [aba,         setAba]         = useState<AbaId>('aniversariantes')
-  const [filialSel,   setFilialSel]   = useState('todas')
-  const [menuFilial,  setMenuFilial]  = useState(false)
   const [clientes,    setClientes]    = useState<Cliente[]>([])
   const [loading,     setLoading]     = useState(true)
   const [modeloSel,   setModeloSel]   = useState<CrmModelo | null>(null)
@@ -150,11 +148,13 @@ export default function CRMPage() {
   const [versaoMetas, setVersaoMetas] = useState(0)
 
   const filiaisAcess = (filiais ?? []).filter(f => user.filiais.map(x=>x.trim()).includes(f.COD_FILIAL.trim()))
-  const filiaisParam = filialSel === 'todas' ? user.filiais : [filialSel]
-  const nomeFilial   = filiaisAcess.find(f => f.COD_FILIAL === filialSel)?.FILIAL ?? 'todas as lojas'
+  const filiaisParam = filiaisAtivas
+  const nomeFilial = filiaisParam.length === 1
+    ? filiaisAcess.find(f => f.COD_FILIAL.trim() === filiaisParam[0])?.FILIAL ?? filiaisParam[0]
+    : 'todas as lojas'
 
   const resolverCodFilial = (c: Cliente) => {
-    if (filialSel !== 'todas') return filialSel
+    if (filiaisParam.length === 1) return filiaisParam[0]
     const byName = filiaisAcess.find(f =>
       String(f.FILIAL || '').trim().toLowerCase() === String(c.FILIAL || '').trim().toLowerCase()
     )
@@ -206,11 +206,11 @@ export default function CRMPage() {
       .then(r => setClientes(r.data.data ?? []))
       .catch(() => setClientes([]))
       .finally(() => setLoading(false))
-  }, [aba, filialSel, diasRange.diasMin, diasRange.diasMax, diasRange.presetId, filiaisParam.join(',')])
+  }, [aba, diasRange.diasMin, diasRange.diasMax, diasRange.presetId, filiaisParam.join(',')])
 
   // Carrega modelos da loja selecionada (ou da primeira) para campanhas
   useEffect(() => {
-    const filial = filialSel !== 'todas' ? filialSel : (filiaisParam[0] ?? '')
+    const filial = filiaisParam[0] ?? ''
     if (!filial) {
       setModelosLoja([])
       return
@@ -218,7 +218,7 @@ export default function CRMPage() {
     axios.get('/api/crm/modelos', { params: { filiais: filial } })
       .then((r) => setModelosLoja(r.data.data ?? []))
       .catch(() => setModelosLoja([]))
-  }, [filialSel, filiaisParam.join(',')])
+  }, [filiaisParam.join(',')])
 
   // Modelo sugerido por aba a partir dos cadastrados na loja
   useEffect(() => {
@@ -265,33 +265,6 @@ export default function CRMPage() {
       loading={pageLoading}
       actions={
         <>
-          <div className="relative">
-            <button type="button" onClick={() => setMenuFilial(!menuFilial)}
-              className="filter-trigger">
-              <span className="max-w-[140px] truncate">
-                {filialSel === 'todas' ? 'Todas as lojas' : nomeFilial}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-            </button>
-            {menuFilial && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
-                  <button onClick={() => { setFilialSel('todas'); setMenuFilial(false) }}
-                    className={cn('w-full px-3 py-2 text-[13px] text-left', filialSel === 'todas' ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                    Todas as lojas
-                  </button>
-                  {filiaisAcess.map(f => (
-                    <button key={f.COD_FILIAL} onClick={() => { setFilialSel(f.COD_FILIAL); setMenuFilial(false) }}
-                      className={cn('flex items-center justify-between w-full px-3 py-2 text-[13px] text-left', filialSel === f.COD_FILIAL ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                      <span>{f.FILIAL}</span>
-                      <span className="text-[13px] text-[var(--ink-ghost)]">{f.COD_FILIAL}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
           {(aba === 'dormentes' || aba === 'reativacao' || aba === 'aniversariantes') && (
             <DiasSemCompraFilter value={diasRange} onChange={setDiasRange} />
           )}
@@ -301,7 +274,7 @@ export default function CRMPage() {
         {/* Strip indicador CRM */}
         {(
           <div className="grid grid-cols-4 gap-3">
-            <div className="bg-white border border-[var(--border)] border-l-4 border-l-[var(--acc)] rounded-xl p-3.5 shadow-[var(--shadow-card)]">
+            <div className="bg-[var(--surface)] border border-[var(--border)] border-l-4 border-l-[var(--acc)] rounded-xl p-3.5 shadow-[var(--shadow-card)]">
               <div className="text-[12px] text-[var(--ink-ghost)] font-medium mb-1">Meta contatos / mês</div>
               <div className="text-[18px] font-medium text-[var(--acc)]">{r?.metaContatos || '—'}</div>
               {(r?.metaContatos ?? 0) > 0 && (
@@ -311,7 +284,7 @@ export default function CRMPage() {
               )}
             </div>
             <div className={cn(
-              'bg-white border border-[var(--border)] border-l-4 rounded-xl p-3.5 shadow-[var(--shadow-card)]',
+              'bg-[var(--surface)] border border-[var(--border)] border-l-4 rounded-xl p-3.5 shadow-[var(--shadow-card)]',
               pctMeta != null && pctMeta >= 100 ? 'border-l-[var(--success)]' : pctMeta != null && pctMeta >= 80 ? 'border-l-[var(--acc)]' : 'border-l-[var(--warn)]'
             )}>
               <div className="text-[12px] text-[var(--ink-ghost)] font-medium mb-1">Contatos no mês</div>
@@ -322,7 +295,7 @@ export default function CRMPage() {
               </div>
             </div>
             <div className={cn(
-              'bg-white border border-[var(--border)] border-l-4 rounded-xl p-3.5 shadow-[var(--shadow-card)]',
+              'bg-[var(--surface)] border border-[var(--border)] border-l-4 rounded-xl p-3.5 shadow-[var(--shadow-card)]',
               pctMeta != null && pctMeta >= 100 ? 'border-l-[var(--success)]' : pctMeta != null && pctMeta >= 80 ? 'border-l-[var(--acc)]' : 'border-l-[var(--warn)]'
             )}>
               <div className="text-[12px] text-[var(--ink-ghost)] font-medium mb-1">% meta atingida</div>
@@ -336,7 +309,7 @@ export default function CRMPage() {
                 />
               </div>
             </div>
-            <div className="bg-white border border-[var(--border)] border-l-4 border-l-[var(--info)] rounded-xl p-3.5 shadow-[var(--shadow-card)]">
+            <div className="bg-[var(--surface)] border border-[var(--border)] border-l-4 border-l-[var(--info)] rounded-xl p-3.5 shadow-[var(--shadow-card)]">
               <div className="text-[12px] text-[var(--ink-ghost)] font-medium mb-1">Fat. reativados</div>
               <div className="text-[18px] font-medium text-[var(--info)]">{fmt.currencyShort(r?.faturamentoReativados ?? 0)}</div>
               <div className="text-[11px] text-[var(--ink-ghost)] mt-0.5">
@@ -359,7 +332,7 @@ export default function CRMPage() {
                 className={cn('flex flex-col items-start gap-2 p-3.5 rounded-[14px] border transition-all text-left',
                   ativo
                     ? 'bg-[var(--acc-pale)] border-[var(--acc-border)] shadow-[var(--shadow-card2)]'
-                    : 'bg-white border-[var(--border)] hover:border-[var(--acc-border)] shadow-[var(--shadow-card)]')}>
+                    : 'bg-[var(--surface)] border-[var(--border)] hover:border-[var(--acc-border)] shadow-[var(--shadow-card)]')}>
                 <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center',
                   ativo ? 'bg-[var(--acc)] text-white' : 'bg-[var(--bg-subtle)] ' + a.cor)}>
                   <Icon className="w-4 h-4" />
@@ -376,12 +349,8 @@ export default function CRMPage() {
         {/* Aba: Modelos */}
         {aba === 'modelos' && (
           <CrmModelosPanel
-            codigoFilial={filialSel === 'todas' ? (filiaisAcess[0]?.COD_FILIAL?.trim() ?? '') : filialSel}
-            nomeFilial={
-              filialSel === 'todas'
-                ? (filiaisAcess[0]?.FILIAL ?? 'Loja')
-                : nomeFilial
-            }
+            codigoFilial={filiaisParam[0] ?? ''}
+            nomeFilial={filiaisAcess.find(f => f.COD_FILIAL.trim() === filiaisParam[0])?.FILIAL ?? 'Loja'}
             filiais={filiaisAcess}
             onUsar={(m) => {
               setModeloSel(m)

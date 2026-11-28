@@ -202,7 +202,7 @@ export function CardIA({ kpis, filiais, periodoInicio, periodoFim }: Props) {
             className={cn(
               'flex-1 py-0.5 px-1.5 rounded-md text-[11px] font-medium transition-all truncate',
               tipoComp === t.key
-                ? 'bg-white text-[var(--acc)] shadow-[var(--shadow-card)]'
+                ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]'
                 : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]'
             )}
           >
@@ -249,7 +249,7 @@ export function CardIA({ kpis, filiais, periodoInicio, periodoFim }: Props) {
             key={i}
             type="button"
             onClick={() => abrirNaIA(acao.prompt)}
-            className="flex items-center gap-0.5 text-[11px] bg-white border border-[var(--acc-border)] hover:bg-[var(--acc-pale)] rounded-md px-2 py-0.5 text-[var(--acc)] transition-colors font-medium"
+            className="flex items-center gap-0.5 text-[11px] bg-[var(--surface)] border border-[var(--acc-border)] hover:bg-[var(--acc-pale)] rounded-md px-2 py-0.5 text-[var(--acc)] transition-colors font-medium"
           >
             {acao.label}
             <ArrowUpRight className="w-2.5 h-2.5" />

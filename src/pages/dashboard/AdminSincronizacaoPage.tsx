@@ -253,7 +253,7 @@ export default function SincronizacaoPage() {
             type="button"
             key={k.label}
             onClick={() => setFiltroSaude(k.filtro)}
-            className={`text-left bg-white border border-[var(--border)] border-l-4 ${k.border} rounded-xl p-3.5 hover:bg-[var(--bg-subtle)]/60`}
+            className={`text-left bg-[var(--surface)] border border-[var(--border)] border-l-4 ${k.border} rounded-xl p-3.5 hover:bg-[var(--bg-subtle)]/60`}
           >
             <div className="text-[12px] text-[var(--ink-ghost)] mb-1">{k.label}</div>
             <div className={`text-[18px] font-medium ${k.cor}`}>{k.valor}</div>
@@ -310,7 +310,7 @@ export default function SincronizacaoPage() {
         </Card>
       ) : (
         <>
-          <div className="overflow-x-auto bg-white border border-[var(--border)] rounded-xl">
+          <div className="overflow-x-auto bg-[var(--surface)] border border-[var(--border)] rounded-xl">
             <table className="w-full border-collapse">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--bg-subtle)]/50">

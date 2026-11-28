@@ -24,7 +24,7 @@ function nivel(qtde: number) {
 const NIVEL_CLS = {
   zero: 'bg-[var(--danger-bg)] border-red-200 text-[var(--danger)]',
   baixo: 'bg-[var(--warn-bg)] border-amber-200 text-[var(--warn)]',
-  ok: 'bg-white border-[var(--border)] text-[var(--ink)]',
+  ok: 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink)]',
   alto: 'bg-[var(--success-bg)] border-green-200 text-[var(--success)]',
 }
 

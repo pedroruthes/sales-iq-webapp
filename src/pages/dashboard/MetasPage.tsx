@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Target, Building2, Users, ChevronDown, Copy, Save, Trash2, Plus, AlertTriangle, CheckCircle, Lock } from 'lucide-react'
-import { DashboardLayout }  from '@/components/layout'
-import { Card, SectionTitle, Badge, Button } from '@/components/ui'
+import { Target, Building2, Users, Copy, Save, Trash2, Plus, AlertTriangle, CheckCircle, Lock } from 'lucide-react'
+import { DashboardLayout, isEscopoGrupo }  from '@/components/layout'
+import { Card, SectionTitle, Button } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useFiliais }       from '@/hooks/useFiliais'
+import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
 import { fmt, cn }          from '@/lib/utils'
 import axios                from 'axios'
 
@@ -84,7 +85,7 @@ function InputMeta({ valor, onChange, prefixo, readonly, inteiro, title }: {
         onBlur={() => onChange(inteiro ? Math.round(parseFloat(local) || 0) : parseFloat(local) || 0)}
         className={cn(
           'box-border w-full h-8 text-[13px] py-1 bg-[var(--bg-subtle)] border border-[var(--border)] rounded-md text-right tabular-nums',
-          'focus:outline-none focus:border-[var(--acc)] focus:bg-white transition-colors',
+          'focus:outline-none focus:border-[var(--acc)] focus:bg-[var(--surface)] transition-colors',
           prefixo ? 'pl-7 pr-2' : 'px-2'
         )}
       />
@@ -95,12 +96,11 @@ function InputMeta({ valor, onChange, prefixo, readonly, inteiro, title }: {
 export default function MetasPage() {
   const user = useCurrentUser()
   const { data: filiais, isLoading: lFiliais } = useFiliais()
+  const { filiaisAtivas, codigoEscopo } = useFiliaisAtivas()
 
   const [aba,         setAba]         = useState<Aba>('lojas')
   const [ano,         setAno]         = useState(ANO_ATUAL)
   const [mesAtivo,    setMesAtivo]    = useState(new Date().getMonth() + 1)
-  const [filialFiltro, setFilialFiltro] = useState<string>('todas')
-  const [menuFilial,  setMenuFilial]  = useState(false)
   const [metasFilial,    setMetasFilial]    = useState<MetaFilial[]>([])
   const [metasVendedor,  setMetasVendedor]  = useState<MetaVendedor[]>([])
   const [vendedoresDaFilial, setVendedoresDaFilial] = useState<any[]>([])
@@ -110,6 +110,8 @@ export default function MetasPage() {
 
   const podeEditarFilial   = PODE_EDITAR_FILIAL.includes(user.perfil ?? '')
   const podeEditarVendedor = PODE_EDITAR_VENDEDOR.includes(user.perfil ?? '')
+  const filialFiltro = codigoEscopo && !isEscopoGrupo(codigoEscopo) ? codigoEscopo : 'todas'
+  const filiaisNoEscopo = new Set(filiaisAtivas)
 
   const carregarMetas = useCallback(async () => {
     setLoading(true)
@@ -202,17 +204,19 @@ export default function MetasPage() {
 
   const metasFilialFiltradas = metasFilial.filter(m =>
     m.MES === mesAtivo &&
+    filiaisNoEscopo.has(m.CODIGO_FILIAL.trim()) &&
     (filialFiltro === 'todas' || m.CODIGO_FILIAL === filialFiltro)
   )
 
   const filiaisSemMeta = (filiais ?? []).filter(f =>
-    user.filiais.map(x=>x.trim()).includes(f.COD_FILIAL.trim()) &&
+    filiaisNoEscopo.has(f.COD_FILIAL.trim()) &&
     (filialFiltro === 'todas' || f.COD_FILIAL === filialFiltro) &&
     !metasFilial.find(m => m.CODIGO_FILIAL === f.COD_FILIAL && m.MES === mesAtivo)
   )
 
   const metasVendFiltradas = metasVendedor.filter(m =>
     m.MES === mesAtivo &&
+    filiaisNoEscopo.has(m.CODIGO_FILIAL.trim()) &&
     (filialFiltro === 'todas' || m.CODIGO_FILIAL === filialFiltro)
   )
 
@@ -232,37 +236,6 @@ export default function MetasPage() {
             <button type="button" onClick={() => setAno(a => a-1)} className="text-[var(--ink-ghost)] hover:text-[var(--acc)] px-1 text-[14px]">&#8249;</button>
             <span className="text-[14px] font-medium text-[var(--ink-muted)] px-1">{ano}</span>
             <button type="button" onClick={() => setAno(a => a+1)} className="text-[var(--ink-ghost)] hover:text-[var(--acc)] px-1 text-[14px]">&#8250;</button>
-          </div>
-
-          <div className="relative">
-            <button type="button" onClick={() => setMenuFilial(!menuFilial)}
-              className="filter-trigger">
-              <Building2 className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-              <span className="max-w-[140px] truncate">
-                {filialFiltro === 'todas' ? 'Todas as lojas' : filiais?.find(f => f.COD_FILIAL === filialFiltro)?.FILIAL ?? filialFiltro}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-            </button>
-            {menuFilial && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                <div className="absolute left-0 top-full mt-1 w-64 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
-                  <button onClick={() => { setFilialFiltro('todas'); setMenuFilial(false) }}
-                    className={cn('w-full px-3 py-2 text-[13px] text-left transition-colors',
-                      filialFiltro === 'todas' ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                    Todas as lojas
-                  </button>
-                  {(filiais ?? []).filter(f => user.filiais.map(x=>x.trim()).includes(f.COD_FILIAL.trim())).map(f => (
-                    <button key={f.COD_FILIAL} onClick={() => { setFilialFiltro(f.COD_FILIAL); setMenuFilial(false) }}
-                      className={cn('flex items-center justify-between w-full px-3 py-2 text-[13px] text-left transition-colors',
-                        filialFiltro === f.COD_FILIAL ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                      <span>{f.FILIAL}</span>
-                      <span className="text-[13px] text-[var(--ink-ghost)]">{f.COD_FILIAL}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
           </div>
 
           {podeEditarFilial && aba === 'lojas' && (
@@ -288,7 +261,7 @@ export default function MetasPage() {
             return (
               <button key={a.id} onClick={() => setAba(a.id)}
                 className={cn('flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[13px] font-medium transition-all',
-                  aba === a.id ? 'bg-white text-[var(--acc)] shadow-[var(--shadow-card)]'
+                  aba === a.id ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]'
                                : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
                 <Icon className="w-3.5 h-3.5" />
                 {a.label}
@@ -310,7 +283,7 @@ export default function MetasPage() {
                   'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-all',
                   mesAtivo === num
                     ? 'bg-[var(--acc)] text-white shadow-sm'
-                    : 'bg-white border border-[var(--border)] text-[var(--ink-ghost)] hover:border-[var(--acc-border)] hover:text-[var(--acc)]'
+                    : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--ink-ghost)] hover:border-[var(--acc-border)] hover:text-[var(--acc)]'
                 )}>
                 {m}
                 {temMeta && mesAtivo !== num && (
@@ -476,7 +449,7 @@ export default function MetasPage() {
                         .filter(v => !metasVendFiltradas.some(m => m.CODIGO_VENDEDOR === v.VENDEDOR && m.CODIGO_FILIAL === filialFiltro))
                         .map(v => (
                           <button key={v.VENDEDOR} onClick={() => adicionarMetaVendedor(v, filialFiltro)}
-                            className="flex items-center gap-1.5 text-[12px] bg-white border border-[var(--border)] hover:border-[var(--acc-border)] hover:text-[var(--acc)] rounded-lg px-3 py-1.5 transition-colors">
+                            className="flex items-center gap-1.5 text-[12px] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--acc-border)] hover:text-[var(--acc)] rounded-lg px-3 py-1.5 transition-colors">
                             <div className="w-5 h-5 rounded-full bg-[var(--acc-pale)] text-[var(--acc)] flex items-center justify-center text-[13px] font-medium shrink-0">
                               {v.NOME_VENDEDOR.charAt(0)}
                             </div>

@@ -86,7 +86,7 @@ export default function RankingPage() {
           { label: '% PA1 médio rede',   valor: fmt.percent(mediaPA1), destaque: mediaPA1 <= 30 ? 'success' : mediaPA1 <= 40 ? 'warn' : 'danger' },
           { label: 'Lojas ativas',       valor: String(sorted.length), destaque: 'neutral' },
         ].map(item => (
-          <div key={item.label} className={cn('bg-white border rounded-[14px] p-3.5 shadow-[var(--shadow-card)] relative overflow-hidden',
+          <div key={item.label} className={cn('bg-[var(--surface)] border rounded-[14px] p-3.5 shadow-[var(--shadow-card)] relative overflow-hidden',
             item.destaque === 'success' ? 'border-green-200' : item.destaque === 'danger' ? 'border-red-200' : item.destaque === 'warn' ? 'border-amber-200' : 'border-[var(--border)]')}>
             <div className={cn('absolute top-0 left-0 right-0 h-[3px] rounded-t-[14px]',
               item.destaque === 'success' ? 'bg-[var(--success)]' : item.destaque === 'danger' ? 'bg-[var(--danger)]' : item.destaque === 'warn' ? 'bg-[var(--warn)]' : item.destaque === 'info' ? 'bg-[var(--info)]' : 'bg-[var(--acc)]')} />

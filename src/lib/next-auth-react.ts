@@ -51,10 +51,15 @@ export async function signOut(opts?: { callbackUrl?: string; redirect?: boolean 
   } catch {
     /* ignore */
   }
-  setStoredToken(null)
-  if (opts?.redirect !== false) {
-    window.location.assign(opts?.callbackUrl || '/login')
+  try {
+    localStorage.removeItem('salesiq_session_token')
+  } catch {
+    /* ignore */
   }
+  setStoredToken(null)
+  // Full navigation ensures AuthContext remounts with user=null
+  // (SPA navigate alone leaves in-memory user and RedirectIfAuth bounces back)
+  window.location.assign(opts?.callbackUrl || '/login')
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {

@@ -68,7 +68,7 @@ function FilterSelect({
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full mt-1.5 w-64 max-h-60 overflow-y-auto bg-white border border-[var(--border)] rounded-xl py-1.5 shadow-card2 z-20">
+          <div className="absolute left-0 top-full mt-1.5 w-64 max-h-60 overflow-y-auto bg-[var(--surface)] border border-[var(--border)] rounded-xl py-1.5 shadow-card2 z-20">
             <button
               type="button"
               onClick={() => { onChange(''); setOpen(false) }}
@@ -151,7 +151,7 @@ function FilterMultiSelect({
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full mt-1.5 w-64 max-h-72 overflow-y-auto bg-white border border-[var(--border)] rounded-xl py-1.5 shadow-card2 z-20">
+          <div className="absolute left-0 top-full mt-1.5 w-64 max-h-72 overflow-y-auto bg-[var(--surface)] border border-[var(--border)] rounded-xl py-1.5 shadow-card2 z-20">
             <div className="flex items-center justify-between px-3.5 py-2 border-b border-[var(--border)]">
               <span className="text-[12px] text-[var(--ink-ghost)]">{values.length} selecionado(s)</span>
               {values.length > 0 && (
@@ -180,7 +180,7 @@ function FilterMultiSelect({
                 >
                   <span className={cn(
                     'w-4 h-4 rounded border flex items-center justify-center shrink-0',
-                    on ? 'bg-[var(--acc)] border-[var(--acc)]' : 'border-[var(--border)] bg-white'
+                    on ? 'bg-[var(--acc)] border-[var(--acc)]' : 'border-[var(--border)] bg-[var(--surface)]'
                   )}>
                     {on && <Check className="w-3 h-3 text-white" />}
                   </span>
@@ -244,7 +244,7 @@ export function EstoqueTabelaFiltros({ dados, value, onChange, className }: Prop
             value={value.busca}
             onChange={(e) => onChange({ ...value, busca: e.target.value })}
             placeholder="Buscar produto, descrição…"
-            className="w-full h-11 pl-10 pr-4 bg-white border border-[var(--border)] rounded-[12px] text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-ghost)] focus:outline-none focus:border-[var(--acc)] shadow-[var(--shadow-card)]"
+            className="w-full h-11 pl-10 pr-4 bg-[var(--surface)] border border-[var(--border)] rounded-[12px] text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-ghost)] focus:outline-none focus:border-[var(--acc)] shadow-[var(--shadow-card)]"
           />
         </div>
 

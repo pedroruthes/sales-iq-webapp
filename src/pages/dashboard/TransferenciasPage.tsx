@@ -44,7 +44,7 @@ function CardTransferencia({ t, onAction, perfil }: { t: any; onAction: (id: num
   const podeCancelar   = ['sugerida', 'aprovada'].includes(status)
 
   return (
-    <div className="bg-white border border-[var(--border)] rounded-xl shadow-[var(--shadow-card)] overflow-hidden">
+    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-[var(--shadow-card)] overflow-hidden">
       {/* Header */}
       <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--border)]">
         <div className={cn('w-7 h-7 rounded-lg flex items-center justify-center shrink-0',
@@ -154,12 +154,12 @@ function CardTransferencia({ t, onAction, perfil }: { t: any; onAction: (id: num
           </button>
         )}
         <button onClick={() => onAction(t.ID, 'ver_documento')}
-          className="flex items-center gap-1.5 px-3 h-7 bg-white border border-[var(--border)] hover:border-[var(--acc-border)] rounded-lg text-[12px] text-[var(--ink-muted)] font-medium transition-colors ml-auto">
+          className="flex items-center gap-1.5 px-3 h-7 bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--acc-border)] rounded-lg text-[12px] text-[var(--ink-muted)] font-medium transition-colors ml-auto">
           <FileText className="w-3 h-3" /> Ver documento
         </button>
         {podeCancelar && (
           <button onClick={() => onAction(t.ID, 'cancelar')}
-            className="flex items-center gap-1.5 px-3 h-7 bg-white border border-[var(--border)] hover:border-red-300 hover:text-[var(--danger)] rounded-lg text-[12px] text-[var(--ink-ghost)] font-medium transition-colors">
+            className="flex items-center gap-1.5 px-3 h-7 bg-[var(--surface)] border border-[var(--border)] hover:border-red-300 hover:text-[var(--danger)] rounded-lg text-[12px] text-[var(--ink-ghost)] font-medium transition-colors">
             <X className="w-3 h-3" /> Cancelar
           </button>
         )}
@@ -198,7 +198,7 @@ function ItensTransferencia({ idTransferencia }: { idTransferencia: number }) {
     <div className="flex flex-col gap-1">
       {data.map((item: any, idx: number) => (
         <div key={item.ID ?? `${item.PRODUTO}-${item.COR_PRODUTO}-${item.POSICAO_GRADE}-${idx}`}
-          className="flex items-center gap-3 bg-white border border-[var(--border)] rounded-lg px-3 py-2">
+          className="flex items-center gap-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg px-3 py-2">
           <div className="flex-1 min-w-0">
             <span className="text-[13px] font-medium text-[var(--ink)]">{item.PRODUTO}</span>
             <span className="text-[12px] text-[var(--ink-ghost)] ml-2">Cor: {item.COR_PRODUTO}</span>
@@ -308,7 +308,7 @@ export default function TransferenciasPage() {
                 'flex items-center gap-2 px-3 h-9 rounded-xl text-[13px] font-medium border transition-all',
                 modo === 'regras'
                   ? 'bg-[var(--acc-pale)] border-[var(--acc-border)] text-[var(--acc)]'
-                  : 'bg-white border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--acc-border)]'
+                  : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--acc-border)]'
               )}
             >
               <Settings2 className="w-3.5 h-3.5" />
@@ -351,7 +351,7 @@ export default function TransferenciasPage() {
             <div
               key={i}
               className={cn(
-                'bg-white border border-[var(--border)] border-l-4 rounded-xl p-3.5 shadow-[var(--shadow-card)]',
+                'bg-[var(--surface)] border border-[var(--border)] border-l-4 rounded-xl p-3.5 shadow-[var(--shadow-card)]',
                 k.border
               )}
             >
@@ -366,7 +366,7 @@ export default function TransferenciasPage() {
           {ABAS.map(a => (
             <button key={a.id} onClick={() => setAba(a.id)}
               className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-all',
-                aba === a.id ? 'bg-white text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
+                aba === a.id ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
               {a.label}
               {a.id && (contadores as any)[a.id] > 0 && (
                 <span className="bg-[var(--acc)] text-white text-[13px] font-bold px-1.5 py-px rounded-full">

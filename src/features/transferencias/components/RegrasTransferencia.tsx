@@ -127,7 +127,7 @@ export function RegrasTransferencia() {
                         'px-2 py-1 rounded-lg text-[12px] border transition-colors',
                         on
                           ? 'bg-[var(--acc-pale)] border-[var(--acc-border)] text-[var(--acc)] font-medium'
-                          : 'bg-white border-[var(--border)] text-[var(--ink-ghost)] hover:border-[var(--acc-border)]'
+                          : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-ghost)] hover:border-[var(--acc-border)]'
                       )}
                     >
                       {f.FILIAL || cod}

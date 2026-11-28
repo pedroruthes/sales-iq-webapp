@@ -98,7 +98,7 @@ export function LicencaModal({
                   onLoadTenants?.()
                   setShowTenantList((v) => !v)
                 }}
-                className="w-full h-11 px-4 bg-white border border-[var(--border)] rounded-[12px] text-[14px] text-left flex items-center justify-between focus:outline-none focus:border-[var(--acc)]"
+                className="w-full h-11 px-4 bg-[var(--surface)] border border-[var(--border)] rounded-[12px] text-[14px] text-left flex items-center justify-between focus:outline-none focus:border-[var(--acc)]"
               >
                 <span className={form.nomeTenant ? 'text-[var(--ink)]' : 'text-[var(--ink-ghost)]'}>
                   {form.nomeTenant
@@ -110,7 +110,7 @@ export function LicencaModal({
               {showTenantList && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setShowTenantList(false)} />
-                  <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-[var(--border)] rounded-xl shadow-lg z-20 max-h-52 overflow-y-auto">
+                  <div className="absolute top-full left-0 right-0 mt-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-lg z-20 max-h-52 overflow-y-auto">
                     {loadingTenants ? (
                       <div className="px-3 py-2.5 text-[13px] text-[var(--ink-ghost)]">Buscando…</div>
                     ) : tenantsDisponiveis.length === 0 ? (

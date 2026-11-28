@@ -64,6 +64,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
+    try {
+      const sessionToken = localStorage.getItem('salesiq_session_token')
+      if (sessionToken) {
+        await api.delete('/api/sessao', {
+          headers: { 'x-session-token': sessionToken },
+        })
+      }
+    } catch {
+      /* ignore */
+    }
+    try {
+      localStorage.removeItem('salesiq_session_token')
+    } catch {
+      /* ignore */
+    }
     setStoredToken(null)
     setUser(null)
   }, [])

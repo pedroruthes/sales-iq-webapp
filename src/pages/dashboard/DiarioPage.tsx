@@ -1,15 +1,15 @@
 import { useState, useEffect, useCallback } from 'react'
-import { format, startOfMonth, endOfMonth, subMonths, parseISO } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import {
   BookOpen, Plus, X, Save, Trash2, Edit2, Sparkles,
-  Building2, ChevronDown, Filter, TrendingUp, TrendingDown,
-  Minus, Calendar, Tag, AlertTriangle, CheckCircle
+  TrendingUp, TrendingDown, Calendar, AlertTriangle
 } from 'lucide-react'
 import { DashboardLayout }  from '@/components/layout'
-import { Card, SectionTitle, Badge, FiltroBar, Button, type Periodo } from '@/components/ui'
+import { Card, SectionTitle, FiltroBar, Button, type Periodo } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useFiliais }       from '@/hooks/useFiliais'
+import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
 import { CATEGORIAS, IMPACTOS, GRUPOS_CATEGORIA, type EntradaDiario } from '@/lib/diario-constantes'
 import { getMesAtual, fmt, cn } from '@/lib/utils'
 import axios from 'axios'
@@ -23,11 +23,10 @@ const selectChevron =
 export default function DiarioPage() {
   const user    = useCurrentUser()
   const { data: filiais, isLoading: lFiliais } = useFiliais()
+  const { filiaisAtivas } = useFiliaisAtivas()
 
   const [periodo,      setPeriodo]      = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
-  const [filialFiltro, setFilialFiltro] = useState<string>('todas')
   const [catFiltro,    setCatFiltro]    = useState<string>('todas')
-  const [menuFilial,   setMenuFilial]   = useState(false)
   const [entradas,     setEntradas]     = useState<EntradaDiario[]>([])
   const [loading,      setLoading]      = useState(true)
   const [insight,      setInsight]      = useState<string | null>(null)
@@ -58,13 +57,14 @@ export default function DiarioPage() {
         inicio: format(periodo.inicio, 'yyyy-MM-dd'),
         fim:    format(periodo.fim,    'yyyy-MM-dd'),
       }
-      if (filialFiltro !== 'todas') params.filial = filialFiltro
+      if (filiaisAtivas.length === 1) params.filial = filiaisAtivas[0]
       if (catFiltro !== 'todas')    params.categoria = catFiltro
       const { data } = await axios.get('/api/diario', { params })
-      setEntradas(data.data ?? [])
+      const escopo = new Set(filiaisAtivas)
+      setEntradas((data.data ?? []).filter((e: EntradaDiario) => escopo.has(e.CODIGO_FILIAL.trim())))
     } catch {}
     setLoading(false)
-  }, [periodo, filialFiltro, catFiltro])
+  }, [periodo, filiaisAtivas.join(','), catFiltro])
 
   useEffect(() => { carregarEntradas() }, [carregarEntradas])
 
@@ -178,37 +178,6 @@ export default function DiarioPage() {
       loading={pageLoading}
       actions={
         <>
-          {user.isProprietario && (
-            <div className="relative">
-              <button type="button" onClick={() => setMenuFilial(!menuFilial)}
-                className="filter-trigger">
-                <Building2 className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-                <span className="max-w-[130px] truncate">
-                  {filialFiltro === 'todas' ? 'Todas as lojas' : filiais?.find(f => f.COD_FILIAL === filialFiltro)?.FILIAL ?? filialFiltro}
-                </span>
-                <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-              </button>
-              {menuFilial && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setMenuFilial(false)} />
-                  <div className="absolute left-0 top-full mt-1 w-56 bg-white border border-[var(--border)] rounded-xl py-1 shadow-lg z-20 max-h-60 overflow-y-auto">
-                    <button onClick={() => { setFilialFiltro('todas'); setMenuFilial(false) }}
-                      className={cn('w-full px-3 py-2 text-[13px] text-left', filialFiltro === 'todas' ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                      Todas as lojas
-                    </button>
-                    {filiaisAcessiveis.map(f => (
-                      <button key={f.COD_FILIAL} onClick={() => { setFilialFiltro(f.COD_FILIAL); setMenuFilial(false) }}
-                        className={cn('flex items-center justify-between w-full px-3 py-2 text-[13px] text-left', filialFiltro === f.COD_FILIAL ? 'bg-[var(--acc-pale)] text-[var(--acc)]' : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]')}>
-                        <span>{f.FILIAL}</span>
-                        <span className="text-[13px] text-[var(--ink-ghost)]">{f.COD_FILIAL}</span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
           <select value={catFiltro} onChange={e => setCatFiltro(e.target.value)}
             style={{ backgroundImage: selectChevron }}
             className="select-base !w-auto min-w-[180px]">
@@ -328,7 +297,7 @@ export default function DiarioPage() {
                         className={cn('flex-1 h-9 rounded-lg text-[13px] font-medium border transition-colors',
                           form.impactoEsperado === imp.value
                             ? 'text-white border-transparent'
-                            : 'bg-white border-[var(--border)] text-[var(--ink-ghost)] hover:border-[var(--acc-border)]'
+                            : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-ghost)] hover:border-[var(--acc-border)]'
                         )}
                         style={form.impactoEsperado === imp.value ? { background: imp.cor } : {}}>
                         {imp.label.split(' ')[0]}
@@ -390,7 +359,7 @@ export default function DiarioPage() {
               <button key={cat.value}
                 onClick={() => setCatFiltro(catFiltro === cat.value ? 'todas' : cat.value)}
                 className={cn('flex items-center gap-1.5 text-[12px] px-2.5 py-1 rounded-full border transition-colors font-medium',
-                  catFiltro === cat.value ? 'text-white border-transparent' : 'bg-white border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--border)]'
+                  catFiltro === cat.value ? 'text-white border-transparent' : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--border)]'
                 )}
                 style={catFiltro === cat.value ? { background: cat.cor } : { borderColor: cat.cor + '44' }}>
                 <span style={{ color: catFiltro === cat.value ? 'white' : cat.cor }}>●</span>
@@ -443,7 +412,7 @@ export default function DiarioPage() {
 
                       return (
                         <div key={entrada.ID}
-                          className="bg-white border border-[var(--border)] rounded-[14px] p-4 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card2)] transition-all relative overflow-hidden group">
+                          className="bg-[var(--surface)] border border-[var(--border)] rounded-[14px] p-4 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card2)] transition-all relative overflow-hidden group">
 
                           {/* Barra de cor da categoria */}
                           <div className="absolute top-0 left-0 right-0 h-[3px] rounded-t-[14px]"

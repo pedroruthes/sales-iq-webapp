@@ -50,7 +50,7 @@ function TooltipDia({ active, payload }: any) {
   const row = payload[0]?.payload as Item & { acumulado?: number }
   if (!row) return null
   return (
-    <div className="bg-white border border-[var(--border)] rounded-xl px-3.5 py-3 text-[12px] shadow-[var(--shadow-card2)] min-w-[170px]">
+    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3.5 py-3 text-[12px] shadow-[var(--shadow-card2)] min-w-[170px]">
       <div className="text-[var(--ink-ghost)] mb-1.5 font-medium">
         {format(parseISO(row.data), "EEEE, dd 'de' MMM", { locale: ptBR })}
       </div>

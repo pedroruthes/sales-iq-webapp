@@ -41,7 +41,7 @@ export function PeriodoSelector({
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-1.5 w-52 max-w-[calc(100vw-1.5rem)] max-h-[min(320px,70vh)] overflow-y-auto bg-white border border-[var(--border)] rounded-xl py-1.5 shadow-card2 z-20">
+          <div className="absolute right-0 top-full mt-1.5 w-52 max-w-[calc(100vw-1.5rem)] max-h-[min(320px,70vh)] overflow-y-auto bg-[var(--surface)] border border-[var(--border)] rounded-xl py-1.5 shadow-card2 z-20">
             {opcoes.map(p => (
               <button
                 type="button"
