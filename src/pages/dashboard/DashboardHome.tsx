@@ -22,7 +22,7 @@ import { num } from '@/lib/num'
 
 export default function DashboardPage() {
   const user = useCurrentUser()
-  const { filiaisAtivas, temEscopo } = useFiliaisAtivas()
+  const { filiaisAtivas } = useFiliaisAtivas()
   const [periodo, setPeriodo] = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
 
   const periodoAnt = calcularPeriodoAnterior(periodo.inicio, periodo.fim, 'mesmo_periodo')
@@ -56,12 +56,6 @@ export default function DashboardPage() {
   const metaTotal = (kpisAt ?? []).reduce((a, k) => a + num(k.meta), 0)
   const metaDiaria = metaTotal > 0 ? metaTotal / diasPeriodo : undefined
 
-  const subtitulo = temEscopo
-    ? `Loja ${filiaisAtivas[0] ?? ''} · indicadores do período`
-    : user.isProprietario || user.isSupervisora
-      ? `${kpisAt?.length ?? 0} lojas ativas · visão consolidada`
-      : `Loja ${user.filialPadrao ?? ''} · indicadores do período`
-
   if (error) {
     return (
       <DashboardLayout titulo="Dashboard">
@@ -73,7 +67,7 @@ export default function DashboardPage() {
   return (
     <DashboardLayout
       titulo="Dashboard"
-      subtitulo={subtitulo}
+      subtitulo="Visão geral da aplicação"
       actions={<FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />}
       loading={loading}
     >

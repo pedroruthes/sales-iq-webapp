@@ -3,9 +3,11 @@ import { useRouter } from '@/lib/navigation'
 import { useAuth } from '@/auth/AuthContext'
 import {
   BarChart3, Mail, Lock, Eye, EyeOff, ArrowRight, ShieldCheck,
-  TrendingUp, Users, Target, Sparkles, Construction,
+  TrendingUp, Users, Target, Sparkles, Send, MailCheck,
 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
+import { api } from '@/api/client'
+import { EMAIL_SUPORTE } from '@/lib/contato'
 import linxPosLogo from '@/assets/linx-pos.png'
 import linxMicrovixLogo from '@/assets/linx-microvix.png'
 
@@ -24,6 +26,37 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState('')
   const [modalRecuperar, setModalRecuperar] = useState(false)
+  const [recEmail, setRecEmail] = useState('')
+  const [recEnviando, setRecEnviando] = useState(false)
+  const [recEnviado, setRecEnviado] = useState(false)
+  const [recErro, setRecErro] = useState('')
+
+  function abrirRecuperar() {
+    setRecEmail(email.trim())
+    setRecErro('')
+    setRecEnviado(false)
+    setModalRecuperar(true)
+  }
+
+  function fecharRecuperar() {
+    if (recEnviando) return
+    setModalRecuperar(false)
+  }
+
+  async function onRecuperar(e: React.FormEvent) {
+    e.preventDefault()
+    setRecErro('')
+    setRecEnviando(true)
+    try {
+      await api.post('/api/auth/forgot-password', { email: recEmail.trim().toLowerCase() })
+      setRecEnviado(true)
+    } catch (err) {
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
+      setRecErro(msg || 'Não foi possível enviar agora. Tente novamente em instantes.')
+    } finally {
+      setRecEnviando(false)
+    }
+  }
 
   useEffect(() => {
     window.history.replaceState(null, '', window.location.href)
@@ -43,9 +76,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-dvh lg:h-dvh flex lg:overflow-hidden">
       {/* ── Painel esquerdo (branding) ── */}
-      <aside className="relative hidden lg:flex lg:w-[52%] xl:w-[55%] flex-col overflow-hidden bg-[var(--acc)] text-white">
+      <aside className="relative hidden lg:flex lg:w-[50%] xl:w-[55%] h-full flex-col overflow-hidden bg-[var(--acc)] text-white">
         {/* Atmosphere */}
         <div
           className="pointer-events-none absolute inset-0"
@@ -68,8 +101,8 @@ export default function LoginPage() {
         <div className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-white/10 blur-2xl" />
         <div className="pointer-events-none absolute bottom-10 -left-16 w-64 h-64 rounded-full bg-[#4a3cc4]/40 blur-3xl" />
 
-        <div className="relative z-10 flex flex-col items-center justify-center h-full px-10 xl:px-16 py-12">
-          <div className="w-full max-w-[440px] flex flex-col items-start text-left">
+        <div className="relative z-10 flex flex-col items-center h-full px-8 xl:px-16 py-6 xl:py-10 [@media(max-height:700px)]:!py-4 overflow-hidden">
+          <div className="w-full max-w-[440px] my-auto flex flex-col items-start text-left">
             {/* Brand */}
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-[14px] bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center">
@@ -82,26 +115,26 @@ export default function LoginPage() {
             </div>
 
             {/* Headline */}
-            <div className="mt-12 xl:mt-14">
-              <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-white/80 bg-white/10 border border-white/15 rounded-full px-3 py-1 mb-5">
+            <div className="mt-12 xl:mt-14 [@media(max-height:860px)]:!mt-7 [@media(max-height:700px)]:!mt-5">
+              <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-white/80 bg-white/10 border border-white/15 rounded-full px-3 py-1 mb-5 [@media(max-height:700px)]:hidden">
                 <Sparkles className="w-3.5 h-3.5" />
                 Inteligência comercial para redes de loja
               </div>
-              <h2 className="text-[30px] xl:text-[36px] font-semibold tracking-[-0.035em] leading-[1.15]">
+              <h2 className="text-[28px] xl:text-[34px] [@media(max-height:700px)]:!text-[24px] font-semibold tracking-[-0.035em] leading-[1.15]">
                 Do PDV ao painel — visão clara da sua operação
               </h2>
-              <p className="mt-4 text-[15px] text-white/75 leading-relaxed max-w-md">
+              <p className="mt-4 text-[15px] text-white/75 leading-relaxed max-w-md [@media(max-height:780px)]:hidden">
                 Sincronize vendas, estoque e equipe. Acompanhe metas, CRM e performance
                 em um só lugar — com dados alinhados ao seu ERP.
               </p>
             </div>
 
             {/* Destaques */}
-            <div className="mt-9 w-full grid grid-cols-1 gap-3">
+            <div className="mt-9 w-full grid grid-cols-1 gap-3 [@media(max-height:860px)]:!mt-6 [@media(max-height:860px)]:gap-2">
               {DESTAQUES.map(({ icon: Icon, titulo, desc }) => (
                 <div
                   key={titulo}
-                  className="flex items-start gap-3.5 rounded-2xl bg-white/[0.08] border border-white/10 px-4 py-3.5 backdrop-blur-[2px]"
+                  className="flex items-start gap-3.5 rounded-2xl bg-white/[0.08] border border-white/10 px-4 py-3.5 [@media(max-height:700px)]:!py-2.5 backdrop-blur-[2px]"
                 >
                   <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
                     <Icon className="w-4 h-4 text-white" />
@@ -115,23 +148,23 @@ export default function LoginPage() {
             </div>
 
             {/* Integrações */}
-            <div className="mt-12 flex flex-col items-start gap-3">
+            <div className="mt-12 flex flex-col items-start gap-3 [@media(max-height:860px)]:!mt-7 [@media(max-height:680px)]:hidden">
               <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-white/50">
                 Integrado com
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <div className="rounded-2xl bg-[var(--surface)] px-5 py-3.5 shadow-sm">
+                <div className="rounded-2xl bg-[var(--surface)] px-5 py-3.5 [@media(max-height:860px)]:py-2.5 shadow-sm">
                   <img
                     src={linxPosLogo}
                     alt="Linx POS"
-                    className="h-9 w-auto object-contain"
+                    className="h-9 w-auto object-contain [@media(max-height:860px)]:h-7"
                   />
                 </div>
-                <div className="rounded-2xl bg-[var(--surface)] px-5 py-3.5 shadow-sm">
+                <div className="rounded-2xl bg-[var(--surface)] px-5 py-3.5 [@media(max-height:860px)]:py-2.5 shadow-sm">
                   <img
                     src={linxMicrovixLogo}
                     alt="Linx Microvix"
-                    className="h-9 w-auto object-contain"
+                    className="h-9 w-auto object-contain [@media(max-height:860px)]:h-7"
                   />
                 </div>
               </div>
@@ -141,7 +174,7 @@ export default function LoginPage() {
       </aside>
 
       {/* ── Painel direito (login) ── */}
-      <main className="relative flex-1 flex flex-col items-center justify-center px-5 sm:px-8 py-10 bg-[var(--bg-page)] overflow-hidden">
+      <main className="relative flex-1 min-w-0 flex flex-col items-center justify-center px-4 sm:px-8 py-8 sm:py-10 bg-[var(--bg-page)] overflow-x-hidden overflow-y-auto">
         <div
           className="pointer-events-none absolute inset-0 lg:hidden"
           style={{
@@ -150,7 +183,7 @@ export default function LoginPage() {
           }}
         />
 
-        <div className="relative w-full max-w-[400px] flex flex-col gap-4">
+        <div className="relative w-full max-w-[400px] sm:max-w-[420px] flex flex-col gap-4">
           {/* Brand mobile */}
           <div className="lg:hidden flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-[12px] bg-[var(--acc)] flex items-center justify-center shadow-sm">
@@ -165,9 +198,9 @@ export default function LoginPage() {
           </div>
 
           <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-card2">
-            <form onSubmit={onLogin} className="px-7 pt-7 pb-7 flex flex-col gap-5">
+            <form onSubmit={onLogin} className="px-5 pt-6 pb-6 sm:px-7 sm:pt-7 sm:pb-7 flex flex-col gap-5">
               <div>
-                <h1 className="text-[22px] font-semibold text-[var(--ink)] tracking-[-0.02em] mb-1">
+                <h1 className="text-[20px] sm:text-[22px] font-semibold text-[var(--ink)] tracking-[-0.02em] mb-1">
                   Bem-vindo de volta
                 </h1>
                 <p className="text-[13px] text-[var(--ink-faint)]">
@@ -186,7 +219,7 @@ export default function LoginPage() {
                     placeholder="seu@email.com.br"
                     required
                     autoFocus
-                    className="input-base pl-10"
+                    className="input-base pl-10 text-[16px] sm:text-[14px]"
                   />
                 </div>
               </div>
@@ -201,7 +234,7 @@ export default function LoginPage() {
                     onChange={e => setSenha(e.target.value)}
                     placeholder="••••••••"
                     required
-                    className="input-base pl-10 pr-10"
+                    className="input-base pl-10 pr-10 text-[16px] sm:text-[14px]"
                   />
                   <button
                     type="button"
@@ -216,7 +249,7 @@ export default function LoginPage() {
               <div className="text-right -mt-2">
                 <button
                   type="button"
-                  onClick={() => setModalRecuperar(true)}
+                  onClick={abrirRecuperar}
                   className="text-[13px] font-medium text-[var(--acc)] hover:underline"
                 >
                   Esqueci minha senha
@@ -236,19 +269,16 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <div className="border-t border-[var(--border)] px-7 py-3.5 flex items-center justify-between bg-[var(--bg-page)]">
+            <div className="border-t border-[var(--border)] px-5 sm:px-7 py-3.5 flex items-center bg-[var(--bg-page)]">
               <div className="flex items-center gap-1.5">
                 <div className="w-1.5 h-1.5 rounded-full bg-[var(--success)]" />
                 <span className="text-[12px] text-[var(--ink-ghost)]">Sistemas operacionais</span>
               </div>
-              <a href="mailto:suporte@cytheratech.com.br" className="text-[12px] font-medium text-[var(--acc)] hover:underline">
-                Suporte
-              </a>
             </div>
           </div>
 
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-1.5 text-[12px] text-[var(--ink-ghost)]">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-1">
+            <div className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--success)]">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Conexão segura SSL</span>
             </div>
@@ -261,36 +291,72 @@ export default function LoginPage() {
 
       <Modal
         open={modalRecuperar}
-        onClose={() => setModalRecuperar(false)}
+        onClose={fecharRecuperar}
         title="Recuperar senha"
         size="sm"
+        preventClose={recEnviando}
         footer={
-          <button type="button" className="btn-primary" onClick={() => setModalRecuperar(false)}>
-            Entendi
-          </button>
+          recEnviado ? (
+            <button type="button" className="btn-primary" onClick={fecharRecuperar}>
+              Voltar ao login
+            </button>
+          ) : (
+            <>
+              <button type="button" className="btn-ghost" onClick={fecharRecuperar} disabled={recEnviando}>
+                Cancelar
+              </button>
+              <button type="submit" form="form-recuperar" className="btn-primary" disabled={recEnviando}>
+                {recEnviando
+                  ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  : <><Send className="w-4 h-4" /><span>Enviar nova senha</span></>}
+              </button>
+            </>
+          )
         }
       >
-        <div className="flex flex-col items-center text-center gap-3 py-1">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--acc-pale)] border border-[var(--acc-border)] flex items-center justify-center">
-            <Construction className="w-5 h-5 text-[var(--acc)]" />
+        {recEnviado ? (
+          <div className="flex flex-col items-center text-center gap-3 py-1">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--success-bg)] border border-green-200 flex items-center justify-center">
+              <MailCheck className="w-5 h-5 text-[var(--success)]" />
+            </div>
+            <div>
+              <p className="text-[15px] font-medium text-[var(--ink)] tracking-[-0.01em]">Verifique seu e-mail</p>
+              <p className="text-[13px] text-[var(--ink-faint)] mt-1.5 leading-relaxed">
+                Se <strong className="text-[var(--ink)]">{recEmail.trim().toLowerCase()}</strong> estiver cadastrado,
+                você receberá, em instantes, uma nova senha de acesso. A senha anterior deixará de valer.
+              </p>
+              <p className="text-[12px] text-[var(--ink-ghost)] mt-3 leading-relaxed">
+                Não chegou? Confira a caixa de spam ou fale com {EMAIL_SUPORTE}. Depois de entrar, guarde a senha em local seguro.
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-[15px] font-medium text-[var(--ink)] tracking-[-0.01em]">
-              Em desenvolvimento
+        ) : (
+          <form id="form-recuperar" onSubmit={onRecuperar} className="flex flex-col gap-3.5">
+            <p className="text-[13px] text-[var(--ink-faint)] leading-relaxed">
+              Informe o e-mail da sua conta. Enviaremos uma nova senha gerada automaticamente para esse endereço.
             </p>
-            <p className="text-[13px] text-[var(--ink-faint)] mt-1.5 leading-relaxed">
-              A recuperação de senha ainda não está disponível.
-              Entre em contato com o suporte para redefinir o acesso.
-            </p>
-          </div>
-          <a
-            href="mailto:suporte@cytheratech.com.br"
-            className="text-[13px] font-medium text-[var(--acc)] hover:underline"
-          >
-            suporte@cytheratech.com.br
-          </a>
-        </div>
-      </Modal>
-    </div>
+            <div>
+              <label className="block text-[13px] font-medium text-[var(--ink-soft)] mb-1.5">E-mail</label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--ink-ghost)]" />
+                <input
+                  type="email"
+                  value={recEmail}
+                  onChange={e => setRecEmail(e.target.value)}
+                  placeholder="seu@email.com"
+                  required
+                  autoFocus
+                  className="input-base pl-10 text-[16px] sm:text-[14px]"
+                />
+              </div>
+            </div>
+            {recErro && (
+              <div className="text-[13px] text-[var(--danger)] bg-[var(--danger-bg)] border border-red-200/60 rounded-[10px] px-3.5 py-2.5">
+                {recErro}
+              </div>
+            )}
+          </form>
+        )}
+      </Modal>    </div>
   )
 }

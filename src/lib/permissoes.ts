@@ -25,7 +25,7 @@ export const MODULOS_PERM = [
   { id: 'clientes',     label: 'Clientes',             grupo: 'Análises',      rota: '/dashboard/clientes',    menu: 'Clientes' },
   { id: 'estoque',      label: 'Estoque',              grupo: 'Análises',      rota: '/dashboard/estoque',     menu: 'Estoque' },
   { id: 'vendedores',   label: 'Vendedores',           grupo: 'Análises',      rota: '/dashboard/vendedores',  menu: 'Vendedores' },
-  { id: 'indicadores',  label: 'Indicadores',          grupo: 'Admin',         rota: '/dashboard/indicadores', menu: 'Indicadores' },
+  { id: 'indicadores',  label: 'Indicadores',          grupo: 'Administração', rota: '/dashboard/indicadores', menu: 'Indicadores' },
   { id: 'ia',           label: 'IA & Insights',        grupo: 'Inteligência',  rota: '/dashboard/ia',          menu: 'IA & Insights' },
   { id: 'curva_abc',    label: 'Curva ABC',            grupo: 'Inteligência',  rota: '/dashboard/curva-abc',   menu: 'Curva ABC' },
   { id: 'score',        label: 'Score',                grupo: 'Performance',   rota: '/dashboard/score',       menu: 'Score' },
@@ -38,8 +38,8 @@ export const MODULOS_PERM = [
   { id: 'metas',        label: 'Metas',                grupo: 'Configurações', rota: '/dashboard/metas',       menu: 'Metas' },
   { id: 'diario',       label: 'Diário de ações',      grupo: 'Configurações', rota: '/dashboard/diario',      menu: 'Diário de ações' },
   { id: 'transferencias', label: 'Transferências',     grupo: 'Configurações', rota: '/dashboard/transferencias', menu: 'Transferências' },
-  { id: 'admin_perfis', label: 'Administração',        grupo: 'Admin',         rota: '/dashboard/admin',       menu: 'Administração' },
-  { id: 'licencas',     label: 'Licenças',             grupo: 'Admin',         rota: '/dashboard/admin/licencas', menu: 'Licenças' },
+  { id: 'admin_perfis', label: 'Administração',        grupo: 'Administração', rota: '/dashboard/admin',       menu: 'Administração' },
+  { id: 'licencas',     label: 'Licenças',             grupo: 'Administração', rota: '/dashboard/admin/licencas', menu: 'Licenças' },
 ] as const
 
 export type ModuloId = (typeof MODULOS_PERM)[number]['id']

@@ -97,6 +97,7 @@ function LojasPageInner() {
       titulo={tituloLoja}
       breadcrumbExtra={filialSel ? [{ label: tituloLoja }] : undefined}
       loading={loading}
+      hideHeader
     >
             <PageHeader
               title={tituloLoja}

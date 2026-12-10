@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Building2, Check, ChevronDown, Layers } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Check, ChevronsUpDown, Search } from 'lucide-react'
 import { useFiliais } from '@/hooks/useFiliais'
 import { useCurrentUser } from '@/hooks/useSession'
 import { cn } from '@/lib/utils'
@@ -54,11 +54,23 @@ export function useEscopoFilial() {
   return { codigo, setEscopo }
 }
 
-export function EscopoSelector() {
+const BADGE_DEMO = (
+  <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
+    Demo
+  </span>
+)
+
+/**
+ * Seletor de grupo / loja (escopo global dos dados).
+ * Fica em destaque no header: é o filtro principal de todo o sistema.
+ */
+export function EscopoSelector({ compact = false }: { compact?: boolean }) {
   const user = useCurrentUser()
   const { data: filiais } = useFiliais()
   const { codigo, setEscopo } = useEscopoFilial()
   const [open, setOpen] = useState(false)
+  const [busca, setBusca] = useState('')
+  const raiz = useRef<HTMLDivElement>(null)
 
   // Quem tem mais de uma loja no JWT (ou admin) pode escolher escopo
   const podeEscolher =
@@ -105,131 +117,216 @@ export function EscopoSelector() {
     }
   }, [podeEscolher, user.filialPadrao, codigo, setEscopo])
 
-  const eyebrow = grupos.length > 1 || user.isAdmin
-    ? 'Grupo / escopo'
-    : podeEscolher
-      ? 'Lojas ativas'
-      : 'Loja ativa'
+  const varios = grupos.length > 1 || user.isAdmin
+
+  const eyebrow = podeEscolher
+    ? (varios ? 'Grupo / loja' : 'Loja em análise')
+    : 'Loja ativa'
 
   const valueLabel = selecionada
     ? (selecionada.FILIAL || selecionada.COD_FILIAL)
     : grupoSelecionado
       ? `${grupoSelecionado.nome} (todas)`
       : podeEscolher
-        ? (user.isAdmin || grupos.length > 1 ? 'Todas as lojas' : 'Todas as minhas lojas')
+        ? (varios ? 'Todas as lojas' : 'Todas as minhas lojas')
         : (lista.find(f => f.COD_FILIAL === user.filialPadrao)?.FILIAL
             ?? user.filialPadrao
             ?? 'Selecionar')
 
-  const Icon = grupos.length > 1 || user.isAdmin || grupoSelecionado ? Layers : Building2
   const mostrarGrupos = grupos.length > 0
 
-  return (
-    <div className="px-3 pt-3 pb-2 relative">
-      <button
-        type="button"
-        onClick={() => podeEscolher && setOpen(!open)}
-        className={cn(
-          'w-full text-left rounded-[12px] px-3 py-2.5 transition-colors',
-          'hover:bg-[var(--bg-subtle)]',
-          open && 'bg-[var(--bg-subtle)]',
-          podeEscolher ? 'cursor-pointer' : 'cursor-default'
-        )}
-      >
-        <div className="flex items-start gap-2.5">
-          <div className="w-8 h-8 rounded-[9px] bg-[var(--acc-pale)] flex items-center justify-center shrink-0 mt-0.5">
-            <Icon className="w-4 h-4 text-[var(--acc)]" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-medium text-[var(--ink-ghost)] leading-normal">{eyebrow}</div>
-            <div className="text-[13px] font-semibold text-[var(--ink)] truncate leading-snug mt-0.5 flex items-center gap-1.5">
-              <span className="truncate">{valueLabel}</span>
-              {selecionada?.IS_DEMO && (
-                <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
-                  Demo
-                </span>
-              )}
-            </div>
-          </div>
-          {podeEscolher && (
-            <ChevronDown className={cn(
-              'w-3.5 h-3.5 text-[var(--ink-ghost)] shrink-0 mt-1 transition-transform',
-              open && 'rotate-180'
-            )} />
+  const fechar = useCallback(() => { setOpen(false); setBusca('') }, [])
+
+  // Fecha ao clicar fora ou com Esc (o header usa backdrop-filter, então overlay fixed não funciona)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (raiz.current && !raiz.current.contains(e.target as Node)) fechar()
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar() }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open, fechar])
+  const escolher = (cod: string) => { setEscopo(cod); fechar() }
+
+  // Filtro de busca (por nome da loja, código ou nome do grupo)
+  const q = busca.trim().toLowerCase()
+  const casa = (f: (typeof lista)[number]) =>
+    !q || (f.FILIAL || '').toLowerCase().includes(q) || String(f.COD_FILIAL).trim().toLowerCase().includes(q)
+  const gruposFiltrados = useMemo(
+    () =>
+      grupos
+        .map(g => ({
+          ...g,
+          filiais: !q || g.nome.toLowerCase().includes(q) ? g.filiais : g.filiais.filter(casa),
+        }))
+        .filter(g => g.filiais.length > 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [grupos, q]
+  )
+  const listaFiltrada = useMemo(
+    () => lista.filter(casa),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lista, q]
+  )
+  const totalLojas = lista.length
+
+  const itemCls = (ativo: boolean) =>
+    cn(
+      'flex items-center gap-2.5 w-full text-[13px] text-left transition-colors',
+      ativo
+        ? 'bg-[var(--acc-pale)] text-[var(--acc)] font-medium'
+        : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
+    )
+
+  // Texto de apoio (2ª linha) e sigla para o menu recolhido
+  const detalhe = selecionada
+    ? `Loja ${String(selecionada.COD_FILIAL).trim()}`
+    : grupoSelecionado
+      ? `${grupoSelecionado.filiais.length} ${grupoSelecionado.filiais.length === 1 ? 'loja' : 'lojas'}`
+      : podeEscolher
+        ? `${totalLojas} ${totalLojas === 1 ? 'loja' : 'lojas'}`
+        : `Loja ${String(user.filialPadrao ?? '').trim()}`.trim()
+
+  const sigla = selecionada
+    ? String(selecionada.COD_FILIAL).trim().slice(0, 4)
+    : grupoSelecionado
+      ? grupoSelecionado.nome.replace(/[^A-Za-zÀ-ú0-9]/g, '').slice(0, 3).toUpperCase()
+      : podeEscolher
+        ? 'TODAS'
+        : String(user.filialPadrao ?? '').trim().slice(0, 4)
+
+  // Perfil com uma única loja: apenas informa, sem seleção
+  if (!podeEscolher) {
+    return (
+      <div className={cn('pt-3.5 pb-3.5 border-b border-[var(--border)]', compact ? 'px-2' : 'px-4')}>
+        <div
+          className={cn(
+            'rounded-[10px] border border-[var(--border-md)] bg-[var(--bg-page)] min-w-0',
+            compact ? 'h-10 flex items-center justify-center text-[10px] font-bold text-[var(--ink-muted)]' : 'px-3 py-2'
+          )}
+          title={`${eyebrow}: ${valueLabel}`}
+        >
+          {compact ? sigla : (
+            <>
+              <div className="text-[13px] font-semibold text-[var(--ink)] truncate leading-tight">{valueLabel}</div>
+              <div className="text-[11px] text-[var(--ink-ghost)] truncate leading-tight mt-0.5">{detalhe}</div>
+            </>
           )}
         </div>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      ref={raiz}
+      className={cn('relative shrink-0 min-w-0 pt-3.5 pb-3.5 border-b border-[var(--border)]', compact ? 'px-2' : 'px-4')}
+    >
+      <button
+        type="button"
+        onClick={() => (open ? fechar() : setOpen(true))}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        title={`${eyebrow}: ${valueLabel}`}
+        className={cn(
+          'group w-full flex items-center rounded-[10px] border border-[var(--border-md)] bg-[var(--surface)] transition-all text-left',
+          'hover:border-[var(--ink-ghost)] hover:shadow-sm',
+          open && 'border-[var(--ink-ghost)] shadow-sm',
+          compact ? 'h-10 justify-center text-[10px] font-bold text-[var(--ink-muted)]' : 'gap-2 px-3 py-2'
+        )}
+      >
+        {compact ? sigla : (
+          <>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-semibold text-[var(--ink)] truncate leading-tight flex items-center gap-1.5">
+                <span className="truncate">{valueLabel}</span>
+                {selecionada?.IS_DEMO && BADGE_DEMO}
+              </div>
+              <div className="text-[11px] text-[var(--ink-ghost)] truncate leading-tight mt-0.5">{detalhe}</div>
+            </div>
+            <ChevronsUpDown className="w-4 h-4 text-[var(--ink-ghost)] group-hover:text-[var(--ink-muted)] shrink-0 transition-colors" />
+          </>
+        )}
       </button>
 
-      {open && podeEscolher && (
+      {open && (
         <>
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute left-3 top-full mt-2 w-72 z-40 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-[var(--shadow-card2)] overflow-hidden">
-            <div className="px-3.5 py-2.5 border-b border-[var(--border)]">
-              <div className="text-[12px] font-medium text-[var(--ink-ghost)]">Selecionar escopo</div>
+          <div
+            role="listbox"
+            className={cn(
+              'absolute top-[calc(100%-0.5rem)] w-[min(360px,calc(100vw-2rem))] z-40',
+              'bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-[var(--shadow-card2)] overflow-hidden',
+              compact ? 'left-2' : 'left-3'
+            )}
+          >
+            <div className="px-4 pt-3.5 pb-3 border-b border-[var(--border)]">
+              <div className="text-[14px] font-semibold text-[var(--ink)] leading-snug">Escopo de análise</div>
+              <div className="text-[12px] text-[var(--ink-ghost)] leading-snug mt-0.5">
+                Define de quais lojas os dados do sistema são exibidos
+              </div>
+              {totalLojas > 6 && (
+                <div className="relative mt-3">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--ink-ghost)]" />
+                  <input
+                    autoFocus
+                    value={busca}
+                    onChange={e => setBusca(e.target.value)}
+                    placeholder="Buscar grupo ou loja…"
+                    className="input-base pl-9"
+                  />
+                </div>
+              )}
             </div>
-            <div className="max-h-72 overflow-y-auto py-1">
-              <button
-                type="button"
-                onClick={() => { setEscopo(''); setOpen(false) }}
-                className={cn(
-                  'flex items-center gap-2.5 w-full px-3.5 py-2.5 text-[13px] text-left transition-colors',
-                  !codigo
-                    ? 'bg-[var(--acc-pale)] text-[var(--acc)] font-medium'
-                    : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                )}
-              >
-                <Layers className="w-4 h-4 shrink-0" />
-                <span className="flex-1">Todas as lojas</span>
-                {!codigo && <Check className="w-4 h-4 shrink-0" />}
-              </button>
 
-              {mostrarGrupos && grupos.map(g => {
+            <div className="max-h-[360px] overflow-y-auto py-1.5">
+              {!q && (
+                <button
+                  type="button"
+                  onClick={() => escolher('')}
+                  className={cn(itemCls(!codigo), 'px-4 py-2.5')}
+                >
+                  <span className="flex-1">Todas as lojas</span>
+                  <span className="text-[11px] text-[var(--ink-ghost)] font-normal shrink-0">{totalLojas}</span>
+                  {!codigo && <Check className="w-4 h-4 shrink-0" />}
+                </button>
+              )}
+
+              {mostrarGrupos && gruposFiltrados.map(g => {
                 const valor = escopoGrupo(g.id)
                 const ativo = codigo === valor
                 return (
-                  <div key={`grupo-${g.id}`}>
+                  <div key={`grupo-${g.id}`} className="mt-1">
                     <button
                       type="button"
-                      onClick={() => { setEscopo(valor); setOpen(false) }}
-                      className={cn(
-                        'flex items-center gap-2.5 w-full px-3.5 py-2.5 text-[13px] text-left transition-colors',
-                        ativo
-                          ? 'bg-[var(--acc-pale)] text-[var(--acc)] font-medium'
-                          : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                      )}
+                      onClick={() => escolher(valor)}
+                      className={cn(itemCls(ativo), 'px-4 py-2.5')}
                     >
-                      <Layers className="w-4 h-4 shrink-0 opacity-70" />
                       <span className="flex-1 truncate min-w-0">
                         {g.nome}
-                        <span className="text-[11px] text-[var(--ink-ghost)] font-normal ml-1">
-                          ({g.filiais.length} lojas)
+                        <span className="text-[11px] text-[var(--ink-ghost)] font-normal ml-1.5">
+                          {g.filiais.length} {g.filiais.length === 1 ? 'loja' : 'lojas'}
                         </span>
                       </span>
                       {ativo && <Check className="w-4 h-4 shrink-0" />}
                     </button>
                     {g.filiais.map(f => {
                       const cod = String(f.COD_FILIAL).trim()
-                      const sel = !tenantIdEscopo && (cod === codigo || String(f.COD_FILIAL).trim() === String(codigo).trim())
+                      const sel = !tenantIdEscopo && cod === String(codigo).trim()
                       return (
                         <button
                           type="button"
                           key={`${f._TENANT_ID ?? ''}-${cod}`}
-                          onClick={() => { setEscopo(cod); setOpen(false) }}
-                          className={cn(
-                            'flex items-center gap-2.5 w-full pl-9 pr-3.5 py-2 text-[13px] text-left transition-colors',
-                            sel
-                              ? 'bg-[var(--acc-pale)] text-[var(--acc)] font-medium'
-                              : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                          )}
+                          onClick={() => escolher(cod)}
+                          className={cn(itemCls(sel), 'pl-8 pr-4 py-2')}
                         >
-                          <Building2 className="w-3.5 h-3.5 shrink-0 opacity-50" />
                           <span className="flex-1 truncate min-w-0">{f.FILIAL || cod}</span>
-                          {f.IS_DEMO && (
-                            <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
-                              Demo
-                            </span>
-                          )}
-                          <span className="text-[11px] text-[var(--ink-ghost)] shrink-0">{cod}</span>
+                          {f.IS_DEMO && BADGE_DEMO}
+                          <span className="text-[11px] text-[var(--ink-ghost)] font-normal shrink-0">{cod}</span>
                           {sel && <Check className="w-3.5 h-3.5 shrink-0" />}
                         </button>
                       )
@@ -238,29 +335,29 @@ export function EscopoSelector() {
                 )
               })}
 
-              {!mostrarGrupos && lista.map(f => (
-                <button
-                  type="button"
-                  key={`${f._TENANT_ID ?? ''}-${f.COD_FILIAL}`}
-                  onClick={() => { setEscopo(String(f.COD_FILIAL).trim()); setOpen(false) }}
-                  className={cn(
-                    'flex items-center gap-2.5 w-full px-3.5 py-2.5 text-[13px] text-left transition-colors',
-                    f.COD_FILIAL === codigo || String(f.COD_FILIAL).trim() === String(codigo).trim()
-                      ? 'bg-[var(--acc-pale)] text-[var(--acc)] font-medium'
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                  )}
-                >
-                  <Building2 className="w-4 h-4 shrink-0 opacity-60" />
-                  <span className="flex-1 truncate min-w-0">{f.FILIAL || f.COD_FILIAL}</span>
-                  {f.IS_DEMO && (
-                    <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
-                      Demo
-                    </span>
-                  )}
-                  <span className="text-[11px] text-[var(--ink-ghost)] shrink-0">{f.COD_FILIAL}</span>
-                  {(f.COD_FILIAL === codigo || String(f.COD_FILIAL).trim() === String(codigo).trim()) && <Check className="w-4 h-4 shrink-0" />}
-                </button>
-              ))}
+              {!mostrarGrupos && listaFiltrada.map(f => {
+                const cod = String(f.COD_FILIAL).trim()
+                const sel = cod === String(codigo).trim()
+                return (
+                  <button
+                    type="button"
+                    key={`${f._TENANT_ID ?? ''}-${cod}`}
+                    onClick={() => escolher(cod)}
+                    className={cn(itemCls(sel), 'px-4 py-2.5')}
+                  >
+                    <span className="flex-1 truncate min-w-0">{f.FILIAL || cod}</span>
+                    {f.IS_DEMO && BADGE_DEMO}
+                    <span className="text-[11px] text-[var(--ink-ghost)] font-normal shrink-0">{cod}</span>
+                    {sel && <Check className="w-4 h-4 shrink-0" />}
+                  </button>
+                )
+              })}
+
+              {q && (mostrarGrupos ? gruposFiltrados.length === 0 : listaFiltrada.length === 0) && (
+                <div className="px-4 py-6 text-center text-[13px] text-[var(--ink-ghost)]">
+                  Nenhum grupo ou loja encontrado
+                </div>
+              )}
             </div>
           </div>
         </>

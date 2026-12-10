@@ -41,9 +41,10 @@ export default defineConfig({
       'date-fns',
       'date-fns/locale',
       'zustand',
+      // recharts precisa ser pré-empacotado: suas deps (react-redux, use-sync-external-store,
+      // react-is) são CJS e quebram no navegador se servidas sem conversão para ESM
+      'recharts',
     ],
-    // recharts is heavy and only used inside lazy chart routes — exclude from cold start
-    exclude: ['recharts'],
   },
   build: {
     rollupOptions: {
