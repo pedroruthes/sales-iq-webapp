@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import axios from 'axios'
-import { Check, Mail, MessageCircle, MessageSquareText, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Check, MessageCircle, MessageSquareText, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, Card, Modal } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import type { CrmCtx, CrmModelo } from '../types'
@@ -14,7 +14,6 @@ type Form = {
   id: number | string | null
   nome: string
   tipo: string
-  canal: 'whatsapp' | 'email'
   icone: string
   cor: string
   texto: string
@@ -23,8 +22,7 @@ type Form = {
 const formVazio = (tipo = 'aniversario'): Form => ({
   id: null,
   nome: '',
-  tipo,
-  canal: 'whatsapp',
+  tipo: TIPOS_MODELO.some((t) => t.value === tipo) ? tipo : 'aniversario',
   icone: ICONE_PADRAO_TIPO[tipo] ?? 'MessageCircle',
   cor: COR_PADRAO_TIPO[tipo] ?? 'blue',
   texto: '',
@@ -33,12 +31,44 @@ const formVazio = (tipo = 'aniversario'): Form => ({
 const aFormulario = (m: CrmModelo): Form => ({
   id: m.id,
   nome: m.nome,
-  tipo: m.tipo,
-  canal: m.canal === 'email' ? 'email' : 'whatsapp',
+  tipo: TIPOS_MODELO.some((t) => t.value === m.tipo) ? m.tipo : 'geral',
   icone: m.icone && ICONES[m.icone] ? m.icone : ICONE_PADRAO_TIPO[m.tipo] ?? 'MessageCircle',
   cor: m.cor && PALETA.some((c) => c.id === m.cor) ? m.cor : COR_PADRAO_TIPO[m.tipo] ?? 'blue',
   texto: m.texto,
 })
+
+function PreviewWhatsApp({ texto, loja }: { texto: string; loja: string }) {
+  return (
+    <div className="rounded-2xl overflow-hidden border border-[var(--border)] bg-[#e5ddd5] shadow-[var(--shadow-card)]">
+      <div className="flex items-center gap-2.5 px-3 py-2.5 bg-[#075e54] text-white">
+        <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+          <MessageCircle className="w-4 h-4" />
+        </div>
+        <div className="min-w-0">
+          <div className="text-[13px] font-semibold truncate">{loja || 'Sua loja'}</div>
+          <div className="text-[11px] text-white/70">online</div>
+        </div>
+      </div>
+      <div
+        className="min-h-[180px] max-h-[260px] overflow-y-auto p-3"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 12% 18%, rgba(0,0,0,.04) 1px, transparent 1px), radial-gradient(circle at 72% 62%, rgba(0,0,0,.035) 1px, transparent 1px)',
+          backgroundSize: '18px 18px',
+        }}
+      >
+        <div className="max-w-[92%] ml-auto">
+          <div className="relative bg-[#dcf8c6] text-[13px] leading-relaxed text-[#111b21] rounded-xl rounded-tr-sm px-3 py-2 shadow-sm whitespace-pre-wrap break-words">
+            {texto || <span className="text-[#667781]">A mensagem aparecerá aqui…</span>}
+            <div className="text-[10px] text-[#667781] text-right mt-1 tabular-nums">
+              {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
   const editavel = ctx.perm.editarModelos
@@ -49,6 +79,12 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
   const [excluir, setExcluir] = useState<CrmModelo | null>(null)
   const [excluindo, setExcluindo] = useState(false)
   const areaRef = useRef<HTMLTextAreaElement>(null)
+
+  // Só WhatsApp; ignora VIP e e-mail legados
+  const modelos = useMemo(
+    () => ctx.modelos.filter((m) => m.canal !== 'email' && m.tipo !== 'vip'),
+    [ctx.modelos]
+  )
 
   // Se a lista ainda é a sugestão padrão (não gravada), grava para permitir edição e exclusão
   const virtual = ctx.modelos.some((m) => m.virtual)
@@ -61,22 +97,16 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
   }, [virtual, editavel, ctx.lojaId])
 
   const visiveis = useMemo(
-    () => ctx.modelos.filter((m) => filtro === 'todos' || m.tipo === filtro),
-    [ctx.modelos, filtro]
+    () => modelos.filter((m) => filtro === 'todos' || m.tipo === filtro),
+    [modelos, filtro]
   )
 
-  const contagem = (tipo: string) => ctx.modelos.filter((m) => m.tipo === tipo).length
+  const contagem = (tipo: string) => modelos.filter((m) => m.tipo === tipo).length
 
   const opcoesFiltro = [
-    { id: 'todos', label: 'Todos', count: ctx.modelos.length },
+    { id: 'todos', label: 'Todos', count: modelos.length },
     ...TIPOS_MODELO.map((t) => ({ id: t.value, label: t.label, count: contagem(t.value) })),
   ]
-
-  const opcoesTipo = useMemo(() => {
-    const base = [...TIPOS_MODELO]
-    if (form && !base.some((t) => t.value === form.tipo)) base.push({ value: form.tipo, label: rotuloTipo(form.tipo) })
-    return base
-  }, [form])
 
   const inserirVariavel = (chave: string) => {
     if (!form) return
@@ -104,7 +134,7 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
       codigoFilial: ctx.lojaId,
       nome: form.nome.trim(),
       tipo: form.tipo,
-      canal: form.canal,
+      canal: 'whatsapp' as const,
       icone: form.icone,
       cor: form.cor,
       texto: form.texto.trim(),
@@ -145,7 +175,7 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
           <div className="flex-1 min-w-[240px]">
             <h3 className="text-[14px] font-semibold text-[var(--ink)]">Modelos de mensagem — {ctx.lojaNome}</h3>
             <p className="text-[12px] text-[var(--ink-ghost)] mt-0.5">
-              Textos prontos usados ao contatar clientes por WhatsApp e e-mail. Variáveis como {'{nome}'} são preenchidas automaticamente.
+              Textos prontos para WhatsApp. Variáveis como {'{nome}'} são preenchidas automaticamente.
             </p>
           </div>
           {editavel && (
@@ -171,54 +201,48 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
           />
         </Card>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {visiveis.map((m) => {
             const cor = corDoModelo(m)
             const Icone = iconeDe(m)
-            const CanalIcon = m.canal === 'email' ? Mail : MessageCircle
             return (
               <div
                 key={String(m.id)}
                 className="relative bg-[var(--surface)] border border-[var(--border)] rounded-[14px] shadow-[var(--shadow-card)] overflow-hidden flex"
               >
                 <div className={cn('w-1.5 shrink-0', cor.solid)} />
-                <div className="flex-1 min-w-0 p-3.5">
-                  <div className="flex items-start gap-3">
-                    <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center shrink-0', cor.soft)}>
-                      <Icone className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[14px] font-semibold text-[var(--ink)] truncate">{m.nome}</div>
-                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                        <span className={cn('text-[11px] px-1.5 py-0.5 rounded-md border', cor.soft, cor.border)}>{rotuloTipo(m.tipo)}</span>
-                        <span className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--ink-faint)]">
-                          <CanalIcon className="w-3 h-3" /> {m.canal === 'email' ? 'E-mail' : 'WhatsApp'}
-                        </span>
-                      </div>
-                    </div>
-                    {editavel && (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button" title="Editar" aria-label="Editar modelo"
-                          onClick={() => { setErro(''); setForm(aFormulario(m)) }}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--ink-faint)] hover:bg-[var(--acc-pale)] hover:text-[var(--acc)] transition-colors"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button" title="Excluir" aria-label="Excluir modelo"
-                          disabled={m.virtual}
-                          onClick={() => setExcluir(m)}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--ink-faint)] hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-30 disabled:pointer-events-none"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    )}
+                <div className="flex-1 min-w-0 p-3.5 flex items-center gap-3">
+                  <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center shrink-0', cor.soft)}>
+                    <Icone className="w-5 h-5" />
                   </div>
-                  <p className="mt-3 text-[12px] leading-relaxed text-[var(--ink-muted)] bg-[var(--bg-subtle)] rounded-lg p-2.5 whitespace-pre-wrap line-clamp-4">
-                    {m.texto}
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14px] font-semibold text-[var(--ink)] truncate">{m.nome}</div>
+                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      <span className={cn('text-[11px] px-1.5 py-0.5 rounded-md border', cor.soft, cor.border)}>{rotuloTipo(m.tipo)}</span>
+                      <span className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--ink-faint)]">
+                        <MessageCircle className="w-3 h-3" /> WhatsApp
+                      </span>
+                    </div>
+                  </div>
+                  {editavel && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button" title="Editar" aria-label="Editar modelo"
+                        onClick={() => { setErro(''); setForm(aFormulario(m)) }}
+                        className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--ink-faint)] hover:bg-[var(--acc-pale)] hover:text-[var(--acc)] transition-colors"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button" title="Excluir" aria-label="Excluir modelo"
+                        disabled={m.virtual}
+                        onClick={() => setExcluir(m)}
+                        className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--ink-faint)] hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             )
@@ -226,7 +250,6 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
         </div>
       )}
 
-      {/* Edição em modal */}
       <Modal
         open={!!form}
         onClose={() => !salvando && setForm(null)}
@@ -242,25 +265,42 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
         }
       >
         {form && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-5">
+            {/* Esquerda: texto da mensagem */}
             <div className="flex flex-col gap-3.5">
               <Campo label="Nome do modelo">
                 <input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} placeholder="Ex.: Parabéns com desconto" className={inputCompacto} />
               </Campo>
-              <div className="grid grid-cols-2 gap-3">
-                <Campo label="Usado para">
-                  <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className={inputCompacto}>
-                    {opcoesTipo.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                  </select>
-                </Campo>
-                <Campo label="Canal">
-                  <select value={form.canal} onChange={(e) => setForm({ ...form, canal: e.target.value as Form['canal'] })} className={inputCompacto}>
-                    <option value="whatsapp">WhatsApp</option>
-                    <option value="email">E-mail</option>
-                  </select>
-                </Campo>
+              <Campo label="Usado para">
+                <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className={inputCompacto}>
+                  {TIPOS_MODELO.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
+              </Campo>
+              <Campo label="Texto da mensagem">
+                <textarea
+                  ref={areaRef} rows={12} value={form.texto}
+                  onChange={(e) => setForm({ ...form, texto: e.target.value })}
+                  placeholder="Olá {nome}! …"
+                  className="w-full px-3 py-2.5 text-[13px] leading-relaxed border border-[var(--border)] rounded-[10px] bg-[var(--surface)] focus:outline-none focus:border-[var(--acc)] resize-y min-h-[220px]"
+                />
+              </Campo>
+              <div>
+                <span className="text-[11px] text-[var(--ink-ghost)] block mb-1.5">Clique para inserir uma variável no texto:</span>
+                <div className="flex gap-1.5 flex-wrap">
+                  {VARIAVEIS_MODELO.map((v) => (
+                    <button
+                      key={v.chave} type="button" title={v.descricao} onClick={() => inserirVariavel(v.chave)}
+                      className="text-[11px] font-mono px-2 py-1 rounded-md bg-[var(--acc-pale)] text-[var(--acc)] hover:bg-[var(--acc)] hover:text-white transition-colors"
+                    >
+                      {v.chave}
+                    </button>
+                  ))}
+                </div>
               </div>
+            </div>
 
+            {/* Direita: personalização + preview WhatsApp */}
+            <div className="flex flex-col gap-3.5">
               <div>
                 <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Cor</span>
                 <div className="flex gap-2 flex-wrap">
@@ -281,7 +321,7 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
 
               <div>
                 <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Ícone</span>
-                <div className="grid grid-cols-8 gap-1.5 max-h-[132px] overflow-y-auto p-1 border border-[var(--border)] rounded-xl">
+                <div className="grid grid-cols-8 gap-1.5 max-h-[120px] overflow-y-auto p-1 border border-[var(--border)] rounded-xl">
                   {Object.entries(ICONES).map(([nome, Ico]) => {
                     const cor = PALETA.find((c) => c.id === form.cor) ?? PALETA[0]
                     const ativo = form.icone === nome
@@ -300,40 +340,10 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
                   })}
                 </div>
               </div>
-            </div>
 
-            <div className="flex flex-col gap-3">
-              <Campo label="Texto da mensagem">
-                <textarea
-                  ref={areaRef} rows={8} value={form.texto}
-                  onChange={(e) => setForm({ ...form, texto: e.target.value })}
-                  placeholder="Olá {nome}! …"
-                  className="w-full px-3 py-2 text-[13px] leading-relaxed border border-[var(--border)] rounded-[10px] bg-[var(--surface)] focus:outline-none focus:border-[var(--acc)] resize-y"
-                />
-              </Campo>
               <div>
-                <span className="text-[11px] text-[var(--ink-ghost)] block mb-1.5">Clique para inserir uma variável no texto:</span>
-                <div className="flex gap-1.5 flex-wrap">
-                  {VARIAVEIS_MODELO.map((v) => (
-                    <button
-                      key={v.chave} type="button" title={v.descricao} onClick={() => inserirVariavel(v.chave)}
-                      className="text-[11px] font-mono px-2 py-1 rounded-md bg-[var(--acc-pale)] text-[var(--acc)] hover:bg-[var(--acc)] hover:text-white transition-colors"
-                    >
-                      {v.chave}
-                    </button>
-                  ))}
-                </div>
-                {form.canal === 'email' && (
-                  <p className="text-[11px] text-[var(--ink-ghost)] mt-2">
-                    Para definir o assunto, comece o texto com <span className="font-mono">Assunto: …</span> e pule uma linha.
-                  </p>
-                )}
-              </div>
-              <div>
-                <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Prévia (cliente de exemplo)</span>
-                <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border)] p-3 text-[12px] leading-relaxed text-[var(--ink-muted)] whitespace-pre-wrap min-h-[72px] max-h-[150px] overflow-y-auto">
-                  {amostra || <span className="text-[var(--ink-ghost)]">A mensagem aparecerá aqui.</span>}
-                </div>
+                <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Prévia no WhatsApp</span>
+                <PreviewWhatsApp texto={amostra} loja={ctx.lojaNome} />
               </div>
             </div>
           </div>

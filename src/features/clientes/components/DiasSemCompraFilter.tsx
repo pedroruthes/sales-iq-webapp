@@ -41,12 +41,12 @@ interface Props {
   value: DiasRange
   onChange: (v: DiasRange) => void
   className?: string
-  /** Mantido por compatibilidade — o filtro agora é sempre dropdown */
+  /** Altura/estilo alinhados aos inputs compactos do CRM (h-9) */
   compact?: boolean
 }
 
 /** Select de dias sem compra no mesmo padrão do FiltroBar (opções + personalizado). */
-export function DiasSemCompraFilter({ value, onChange, className }: Props) {
+export function DiasSemCompraFilter({ value, onChange, className, compact }: Props) {
   const [open, setOpen] = useState(false)
   const [customMin, setCustomMin] = useState(String(value.diasMin || 60))
   const [customMax, setCustomMax] = useState(
@@ -84,7 +84,10 @@ export function DiasSemCompraFilter({ value, onChange, className }: Props) {
           setCustomMin(String(value.diasMin || 60))
           setCustomMax(value.diasMax >= 9999 ? '' : String(value.diasMax))
         }}
-        className="filter-trigger"
+        className={cn(
+          'filter-trigger',
+          compact && '!h-9 !px-3 !text-[13px] !rounded-[10px] !shadow-none'
+        )}
       >
         <Clock3 className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
         <span className="font-medium max-w-[200px] truncate">{labelDiasRange(value)}</span>

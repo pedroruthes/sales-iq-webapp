@@ -1,7 +1,7 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import axios from 'axios'
 import {
-  Cake, CalendarDays, Eye, Mail, MessageCircle, Moon, Search, SlidersHorizontal, Users, Send, X,
+  Cake, CalendarDays, Eye, MessageCircle, Moon, Search, SlidersHorizontal, Users, Send, X,
 } from 'lucide-react'
 import { Card } from '@/components/ui'
 import { cn, fmt, upperNome } from '@/lib/utils'
@@ -10,7 +10,7 @@ import {
 } from '@/features/clientes/components/DiasSemCompraFilter'
 import type { ClienteCrm, CrmCtx } from '../types'
 import {
-  aplicarModelo, linkEmail, linkWhatsapp, MESES, separarAssunto, telefoneFormatado,
+  aplicarModelo, linkWhatsapp, MESES, telefoneFormatado,
 } from '../lib/crmUi'
 import { Avatar, Chips, inputCompacto, ResultadoBadge, Vazio } from './CrmWidgets'
 import { ClienteModal } from './ClienteModal'
@@ -133,36 +133,31 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
 
   useEffect(() => { void carregar() }, [carregar])
 
-  // Modelos sugeridos pelo tipo de campanha
+  // Modelos sugeridos pelo tipo de campanha (somente WhatsApp)
   const tipoModelo = segmento === 'aniversariantes' ? 'aniversario' : 'reativacao'
   const modelosWhats = useMemo(
-    () => ctx.modelos.filter((m) => m.canal === 'whatsapp' || m.canal === 'email'),
+    () => ctx.modelos.filter((m) => m.canal === 'whatsapp' && m.tipo !== 'vip'),
     [ctx.modelos]
   )
   useEffect(() => {
-    const sug = modelosWhats.find((m) => m.tipo === tipoModelo && m.canal === 'whatsapp')
-      ?? modelosWhats.find((m) => m.tipo === tipoModelo) ?? modelosWhats[0]
+    const sug = modelosWhats.find((m) => m.tipo === tipoModelo)
+      ?? modelosWhats[0]
     setModeloId(sug ? String(sug.id) : '')
   }, [tipoModelo, modelosWhats])
   const modelo = modelosWhats.find((m) => String(m.id) === modeloId)
 
-  // Envio rápido (abre o app e registra o contato; o resultado é informado depois, no detalhe)
-  const enviarRapido = async (c: ClienteCrm, via: 'whatsapp' | 'email') => {
+  // Envio rápido (abre o WhatsApp e registra o contato; o resultado é informado depois, no detalhe)
+  const enviarRapido = async (c: ClienteCrm) => {
     const texto = aplicarModelo(modelo?.texto ?? '', {
       nome: c.nome, loja: ctx.lojaNome, dias: c.diasSemCompra,
       desconto: ctx.config.descontoPadrao, telefoneLoja: ctx.config.telefoneLoja,
     })
-    const link = via === 'whatsapp'
-      ? linkWhatsapp(c, texto)
-      : (() => {
-          const { assunto, corpo } = separarAssunto(texto)
-          return linkEmail(c.email, assunto || `Olá, ${c.nome.split(' ')[0]}!`, corpo)
-        })()
+    const link = linkWhatsapp(c, texto)
     if (!link) return
     window.open(link, '_blank')
     try {
       await axios.post('/api/crm/contatos', {
-        codigoFilial: c.codigoFilial, codigoCliente: c.codigoCliente, canal: via, origem: segmento,
+        codigoFilial: c.codigoFilial, codigoCliente: c.codigoCliente, canal: 'whatsapp', origem: segmento,
       })
       setLista((prev) => prev.map((x) => x.codigoCliente === c.codigoCliente && x.codigoFilial === c.codigoFilial
         ? { ...x, ultimoContatoEm: new Date().toISOString() } : x))
@@ -202,8 +197,8 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
           </p>
         </div>
 
-        {/* Período / dias */}
-        <div className="flex items-center gap-2 flex-wrap mb-3">
+        {/* Período/data + filtros na mesma linha e mesma altura */}
+        <div className="flex items-center gap-2 flex-wrap">
           {segmento === 'aniversariantes' ? (
             <>
               <Chips value={periodo} onChange={setPeriodo} opcoes={PERIODOS} />
@@ -214,16 +209,9 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
               )}
             </>
           ) : (
-            <div className="flex items-center gap-2">
-              <span className="text-[12px] text-[var(--ink-ghost)]">Sem comprar há</span>
-              <DiasSemCompraFilter value={dias} onChange={setDias} />
-            </div>
+            <DiasSemCompraFilter value={dias} onChange={setDias} compact />
           )}
-        </div>
-
-        {/* Filtros */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative flex-1 min-w-[200px] max-w-[320px]">
+          <div className="relative flex-1 min-w-[180px] max-w-[280px]">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-ghost)]" />
             <input
               value={busca}
@@ -247,7 +235,7 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
           </select>
           <label className="flex items-center gap-2 text-[12px] text-[var(--ink-muted)] h-9 px-3 border border-[var(--border)] rounded-[10px] cursor-pointer bg-[var(--surface)]">
             <input type="checkbox" checked={comContato} onChange={(e) => setComContato(e.target.checked)} className="accent-[var(--acc)]" />
-            Só com celular ou e-mail
+            Só com celular
           </label>
         </div>
       </Card>
@@ -322,20 +310,11 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
                     <button
                       type="button"
                       disabled={!telefoneFormatado(c) || !modelo}
-                      onClick={() => void enviarRapido(c, 'whatsapp')}
+                      onClick={() => void enviarRapido(c)}
                       title="Enviar WhatsApp com a mensagem rápida"
                       className="w-8 h-8 flex items-center justify-center rounded-lg bg-green-100 hover:bg-green-200 text-green-700 transition-colors disabled:opacity-35 disabled:pointer-events-none"
                     >
                       <MessageCircle className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!c.email || !modelo}
-                      onClick={() => void enviarRapido(c, 'email')}
-                      title="Enviar e-mail com a mensagem rápida"
-                      className="w-8 h-8 flex items-center justify-center rounded-lg bg-[var(--acc-pale)] hover:bg-[var(--acc)] hover:text-white text-[var(--acc)] transition-colors disabled:opacity-35 disabled:pointer-events-none"
-                    >
-                      <Mail className="w-4 h-4" />
                     </button>
                     <button
                       type="button"

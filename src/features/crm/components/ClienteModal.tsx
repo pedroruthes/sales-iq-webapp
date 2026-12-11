@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import axios from 'axios'
 import {
-  AtSign, CalendarDays, Cake, CheckCircle2, History, Mail, MapPin, MessageCircle, Phone,
+  AtSign, CalendarDays, Cake, CheckCircle2, History, MapPin, MessageCircle, Phone,
   Save, ShoppingBag, Sparkles, UserRound, TriangleAlert,
 } from 'lucide-react'
 import { Button, Modal } from '@/components/ui'
@@ -10,8 +10,8 @@ import type {
   CanalContato, ClienteCrm, CrmCtx, CrmModelo, DetalheCliente, ResultadoId, VendedorLoja,
 } from '../types'
 import {
-  aplicarModelo, CANAIS, corDe, dataBr, dataHoraBr, linkEmail, linkWhatsapp, RESULTADOS,
-  rotuloCanal, separarAssunto, telefoneFormatado, variaveisPendentes,
+  aplicarModelo, CANAIS, corDe, dataBr, dataHoraBr, linkWhatsapp, RESULTADOS,
+  rotuloCanal, telefoneFormatado, variaveisPendentes,
 } from '../lib/crmUi'
 import { Avatar, ResultadoBadge, inputCompacto } from './CrmWidgets'
 
@@ -123,7 +123,7 @@ export function ClienteModal({
   const dias = det?.compras.diasSemCompra ?? cliente?.diasSemCompra ?? null
 
   const modelosUteis = useMemo(
-    () => ctx.modelos.filter((m) => m.canal === 'whatsapp' || m.canal === 'email'),
+    () => ctx.modelos.filter((m) => m.canal === 'whatsapp' && m.tipo !== 'vip'),
     [ctx.modelos]
   )
 
@@ -131,8 +131,7 @@ export function ClienteModal({
   useEffect(() => {
     if (!open) return
     const sug =
-      modelosUteis.find((m) => m.tipo === tipoSugerido && m.canal === 'whatsapp') ??
-      modelosUteis.find((m) => m.canal === 'whatsapp') ??
+      modelosUteis.find((m) => m.tipo === tipoSugerido) ??
       modelosUteis[0]
     setModeloId(sug ? String(sug.id) : '')
   }, [open, codigo, tipoSugerido, modelosUteis])
@@ -175,17 +174,12 @@ export function ClienteModal({
     onChanged?.()
   }
 
-  const enviar = async (via: 'whatsapp' | 'email') => {
-    const link = via === 'whatsapp'
-      ? linkWhatsapp(contato, texto)
-      : (() => {
-          const { assunto, corpo } = separarAssunto(texto)
-          return linkEmail(contato.email, assunto || `Olá, ${nome.split(' ')[0]}!`, corpo)
-        })()
+  const enviarWhats = async () => {
+    const link = linkWhatsapp(contato, texto)
     if (!link) return
     window.open(link, '_blank')
     try {
-      await registrar({ canal: via })
+      await registrar({ canal: 'whatsapp' })
       setAviso({ tipo: 'ok', texto: 'Contato registrado. Quando o cliente responder, informe o resultado abaixo.' })
       void carregar()
       resultadoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
@@ -228,8 +222,6 @@ export function ClienteModal({
   }
 
   const temWhats = !!linkWhatsapp(contato, '')
-  const temEmail = !!contato.email
-
   return (
     <Modal
       open={open}
@@ -346,9 +338,7 @@ export function ClienteModal({
               ) : (
                 <select value={modeloId} onChange={(e) => setModeloId(e.target.value)} className={cn(inputCompacto, 'mb-2')}>
                   {modelosUteis.map((m) => (
-                    <option key={String(m.id)} value={String(m.id)}>
-                      {m.nome} ({m.canal === 'email' ? 'e-mail' : 'WhatsApp'})
-                    </option>
+                    <option key={String(m.id)} value={String(m.id)}>{m.nome}</option>
                   ))}
                 </select>
               )}
@@ -365,15 +355,12 @@ export function ClienteModal({
                 </div>
               )}
               <div className="flex gap-2 mt-2.5 flex-wrap">
-                <Button size="sm" variant="primary" disabled={!temWhats || !texto.trim()} onClick={() => void enviar('whatsapp')}>
+                <Button size="sm" variant="primary" disabled={!temWhats || !texto.trim()} onClick={() => void enviarWhats()}>
                   <MessageCircle className="w-3.5 h-3.5" /> Abrir WhatsApp
                 </Button>
-                <Button size="sm" variant="secondary" disabled={!temEmail || !texto.trim()} onClick={() => void enviar('email')}>
-                  <Mail className="w-3.5 h-3.5" /> Enviar e-mail
-                </Button>
               </div>
-              {!temWhats && !temEmail && (
-                <div className="text-[11px] text-[var(--ink-ghost)] mt-2">Cliente sem celular e e-mail — registre uma ligação ou visita abaixo.</div>
+              {!temWhats && (
+                <div className="text-[11px] text-[var(--ink-ghost)] mt-2">Cliente sem celular — registre uma ligação ou visita abaixo.</div>
               )}
             </Secao>
 

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { Check, RotateCcw, Save } from 'lucide-react'
 import { Button, Card } from '@/components/ui'
+import { cn } from '@/lib/utils'
 import type { CrmConfig, CrmCtx } from '../types'
-import { Campo, inputCompacto } from './CrmWidgets'
+import { Campo } from './CrmWidgets'
 
 const CAMPOS: {
   chave: keyof CrmConfig
@@ -33,6 +34,9 @@ const PADRAO: CrmConfig = {
   descontoPadrao: 15,
   telefoneLoja: '',
 }
+
+const inputParam =
+  'w-full max-w-[140px] h-8 px-2.5 pr-10 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-ghost)] focus:outline-none focus:border-[var(--acc)] disabled:opacity-60 disabled:bg-[var(--bg-subtle)] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none'
 
 export function ConfigParametros({ ctx }: { ctx: CrmCtx }) {
   const [form, setForm] = useState<CrmConfig>(ctx.config)
@@ -66,25 +70,29 @@ export function ConfigParametros({ ctx }: { ctx: CrmCtx }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-4 max-w-[860px]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-3.5 max-w-[920px]">
         {CAMPOS.map((c) => (
           <Campo key={c.chave} label={c.label} hint={c.hint}>
-            <div className="relative">
+            <div className="relative w-fit">
               <input
                 type="number" min={c.min} max={c.max} disabled={!editavel}
                 value={String(form[c.chave] ?? '')}
                 onChange={(e) => setForm((f) => ({ ...f, [c.chave]: e.target.value === '' ? ('' as unknown as number) : Number(e.target.value) }))}
-                className={inputCompacto}
+                className={inputParam}
               />
-              {c.sufixo && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[var(--ink-ghost)]">{c.sufixo}</span>}
+              {c.sufixo && (
+                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[var(--ink-ghost)] pointer-events-none">
+                  {c.sufixo}
+                </span>
+              )}
             </div>
           </Campo>
         ))}
-        <Campo label="Telefone da loja" hint="Usado na variável {telefone_loja} das mensagens.">
+        <Campo label="Telefone da loja" hint="Usado na variável {telefone_loja} das mensagens." className="sm:col-span-2 lg:col-span-1">
           <input
             type="text" disabled={!editavel} value={form.telefoneLoja ?? ''} placeholder="(11) 99999-9999"
             onChange={(e) => setForm((f) => ({ ...f, telefoneLoja: e.target.value }))}
-            className={inputCompacto}
+            className={cn(inputParam, 'max-w-[200px] pr-2.5')}
           />
         </Campo>
       </div>

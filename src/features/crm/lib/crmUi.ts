@@ -83,7 +83,7 @@ export const TIPOS_MODELO = [
 ]
 
 export const rotuloTipo = (tipo: string) =>
-  TIPOS_MODELO.find((t) => t.value === tipo)?.label ?? (tipo === 'vip' ? 'Clientes especiais' : tipo)
+  TIPOS_MODELO.find((t) => t.value === tipo)?.label ?? 'Geral'
 
 // ── Resultado do contato ──────────────────────────────────────────────────────
 

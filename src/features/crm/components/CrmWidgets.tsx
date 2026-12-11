@@ -73,7 +73,7 @@ export function Chips<T extends string>({
           type="button"
           onClick={() => onChange(o.id)}
           className={cn(
-            'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-medium border transition-colors',
+            'inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] text-[12px] font-medium border transition-colors',
             value === o.id
               ? 'bg-[var(--acc)] border-[var(--acc)] text-white'
               : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--acc-border)] hover:text-[var(--acc)]'
