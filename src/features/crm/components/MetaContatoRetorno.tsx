@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { Target, PhoneCall, UserCheck, Store } from 'lucide-react'
+import { Target, PhoneCall, UserCheck, Store, Settings2 } from 'lucide-react'
 import { Card, SectionTitle } from '@/components/ui'
 import { fmt, cn } from '@/lib/utils'
 import type { CrmMetasContato, CrmMetaLinha, CrmPeriodo } from '@/lib/queries/crm'
@@ -67,7 +67,9 @@ function ritmoMes(l: CrmMetaLinha) {
   return Math.min(...alvos) * 100
 }
 
-export function MetaContatoRetorno({ filiais, versao = 0 }: { filiais: string[]; versao?: number }) {
+export function MetaContatoRetorno({
+  filiais, versao = 0, onConfigurarMetas,
+}: { filiais: string[]; versao?: number; onConfigurarMetas?: () => void }) {
   const [dados, setDados] = useState<CrmMetasContato | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [periodo, setPeriodo] = useState<Periodo>('dia')
@@ -91,6 +93,15 @@ export function MetaContatoRetorno({ filiais, versao = 0 }: { filiais: string[];
     <Card padding="sm">
       <div className="flex items-center justify-between gap-3 mb-3">
         <SectionTitle label="Meta de contato e retorno x resultado da loja" icon={Target} className="mb-0 flex-1" />
+        {onConfigurarMetas && (
+          <button
+            type="button"
+            onClick={onConfigurarMetas}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[var(--border)] text-[12px] font-medium text-[var(--ink-muted)] hover:border-[var(--acc-border)] hover:text-[var(--acc)] transition-colors"
+          >
+            <Settings2 className="w-3.5 h-3.5" /> Configurar metas
+          </button>
+        )}
         <div className="flex items-center gap-1 bg-[var(--bg-subtle)] p-1 rounded-lg">
           {PERIODOS.map(p => (
             <button key={p.id} type="button" onClick={() => setPeriodo(p.id)}
@@ -112,7 +123,9 @@ export function MetaContatoRetorno({ filiais, versao = 0 }: { filiais: string[];
             Retorno = cliente contatado que comprou na loja em até {dados.janelaRetornoDias} dias após o contato.
             Metas diária e semanal derivadas da meta mensal pelos dias úteis
             ({dados.diasUteis.mes} no mês · {dados.diasUteis.semana} nesta semana · {dados.diasUteis.ateHoje} até hoje).
-            {semMeta && ' Cadastre as metas "Contatos/mês" e "Retornos/mês" em Cadastro de metas.'}
+            {semMeta && (onConfigurarMetas
+              ? ' Nenhuma meta definida: use "Configurar metas".'
+              : ' Nenhuma meta de contatos e retornos definida para este mês.')}
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">

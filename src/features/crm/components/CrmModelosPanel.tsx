@@ -1,407 +1,353 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  CheckCircle, Copy, ChevronDown, Mail, MessageCircle,
-  Plus, Save, Trash2, Edit2, X, Building2,
-} from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import axios from 'axios'
-import { Card, SectionTitle, Button, FieldInput, FieldSelect } from '@/components/ui'
+import { Check, Mail, MessageCircle, MessageSquareText, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Button, Card, Modal } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import type { CrmCtx, CrmModelo } from '../types'
+import {
+  aplicarModelo, corDoModelo, iconeDe, ICONES, ICONE_PADRAO_TIPO, COR_PADRAO_TIPO, PALETA, rotuloTipo,
+  TIPOS_MODELO, VARIAVEIS_MODELO,
+} from '../lib/crmUi'
+import { Campo, Chips, ConfirmModal, inputCompacto, Vazio } from './CrmWidgets'
 
-export type CrmModelo = {
-  id: number | string
-  codigoFilial?: string
+type Form = {
+  id: number | string | null
   nome: string
   tipo: string
-  canal: string
-  emoji?: string | null
+  canal: 'whatsapp' | 'email'
+  icone: string
+  cor: string
   texto: string
-  virtual?: boolean
 }
 
-type FilialOpt = { COD_FILIAL: string; FILIAL: string }
-
-const TIPOS = [
-  { value: 'aniversario', label: 'Aniversário' },
-  { value: 'reativacao', label: 'Reativação' },
-  { value: 'vip', label: 'VIP' },
-  { value: 'geral', label: 'Geral' },
-]
-
-const COR_TIPO: Record<string, string> = {
-  aniversario: 'bg-pink-100 text-pink-700 border-pink-200',
-  reativacao: 'bg-amber-100 text-amber-700 border-amber-200',
-  vip: 'bg-purple-100 text-purple-700 border-purple-200',
-  geral: 'bg-[var(--bg-subtle)] text-[var(--ink-muted)] border-[var(--border)]',
-}
-
-const EMPTY_FORM = {
+const formVazio = (tipo = 'aniversario'): Form => ({
+  id: null,
   nome: '',
-  tipo: 'geral',
+  tipo,
   canal: 'whatsapp',
-  emoji: '💬',
+  icone: ICONE_PADRAO_TIPO[tipo] ?? 'MessageCircle',
+  cor: COR_PADRAO_TIPO[tipo] ?? 'blue',
   texto: '',
-}
+})
 
-const selectChevron =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")"
+const aFormulario = (m: CrmModelo): Form => ({
+  id: m.id,
+  nome: m.nome,
+  tipo: m.tipo,
+  canal: m.canal === 'email' ? 'email' : 'whatsapp',
+  icone: m.icone && ICONES[m.icone] ? m.icone : ICONE_PADRAO_TIPO[m.tipo] ?? 'MessageCircle',
+  cor: m.cor && PALETA.some((c) => c.id === m.cor) ? m.cor : COR_PADRAO_TIPO[m.tipo] ?? 'blue',
+  texto: m.texto,
+})
 
-type Props = {
-  codigoFilial: string
-  nomeFilial: string
-  filiais?: FilialOpt[]
-  onUsar?: (modelo: CrmModelo) => void
-}
+export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
+  const editavel = ctx.perm.editarModelos
+  const [filtro, setFiltro] = useState('todos')
+  const [form, setForm] = useState<Form | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState('')
+  const [excluir, setExcluir] = useState<CrmModelo | null>(null)
+  const [excluindo, setExcluindo] = useState(false)
+  const areaRef = useRef<HTMLTextAreaElement>(null)
 
-export function CrmModelosPanel({ codigoFilial, nomeFilial, filiais = [], onUsar }: Props) {
-  const lojas = useMemo(
-    () =>
-      filiais
-        .map((f) => ({
-          cod: String(f.COD_FILIAL).trim(),
-          nome: String(f.FILIAL || f.COD_FILIAL).trim(),
-        }))
-        .filter((f) => f.cod),
-    [filiais]
+  // Se a lista ainda é a sugestão padrão (não gravada), grava para permitir edição e exclusão
+  const virtual = ctx.modelos.some((m) => m.virtual)
+  useEffect(() => {
+    if (!virtual || !editavel || !ctx.lojaId) return
+    axios.post('/api/crm/modelos', { codigoFilial: ctx.lojaId, seed: true })
+      .then(() => ctx.recarregarModelos())
+      .catch(() => undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [virtual, editavel, ctx.lojaId])
+
+  const visiveis = useMemo(
+    () => ctx.modelos.filter((m) => filtro === 'todos' || m.tipo === filtro),
+    [ctx.modelos, filtro]
   )
 
-  const inicial = useMemo(() => {
-    if (codigoFilial && codigoFilial !== 'todas') return String(codigoFilial).trim()
-    return lojas[0]?.cod ?? ''
-  }, [codigoFilial, lojas])
+  const contagem = (tipo: string) => ctx.modelos.filter((m) => m.tipo === tipo).length
 
-  const [lojaAtiva, setLojaAtiva] = useState(inicial)
-  const [modelos, setModelos] = useState<CrmModelo[]>([])
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [editId, setEditId] = useState<number | string | null>(null)
-  const [criando, setCriando] = useState(false)
-  const [form, setForm] = useState(EMPTY_FORM)
-  const [expandido, setExpandido] = useState<string | number | null>(null)
-  const [copiado, setCopiado] = useState<string | number | null>(null)
-  const [msg, setMsg] = useState('')
-  const [erro, setErro] = useState('')
+  const opcoesFiltro = [
+    { id: 'todos', label: 'Todos', count: ctx.modelos.length },
+    ...TIPOS_MODELO.map((t) => ({ id: t.value, label: t.label, count: contagem(t.value) })),
+  ]
 
-  useEffect(() => {
-    setLojaAtiva(inicial)
-  }, [inicial])
+  const opcoesTipo = useMemo(() => {
+    const base = [...TIPOS_MODELO]
+    if (form && !base.some((t) => t.value === form.tipo)) base.push({ value: form.tipo, label: rotuloTipo(form.tipo) })
+    return base
+  }, [form])
 
-  const nomeLojaAtiva =
-    lojas.find((l) => l.cod === lojaAtiva)?.nome
-    || (lojaAtiva === String(codigoFilial).trim() ? nomeFilial : lojaAtiva)
-
-  const carregar = useCallback(async () => {
-    if (!lojaAtiva) {
-      setModelos([])
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    setErro('')
-    try {
-      const { data } = await axios.get('/api/crm/modelos', {
-        params: { filiais: lojaAtiva },
-      })
-      const lista = (data.data ?? []) as CrmModelo[]
-      setModelos(lista)
-      if (!lista.length) {
-        // Fallback: tenta seed explícito e recarrega
-        try {
-          await axios.post('/api/crm/modelos', { codigoFilial: lojaAtiva, seed: true })
-          const again = await axios.get('/api/crm/modelos', { params: { filiais: lojaAtiva } })
-          setModelos(again.data.data ?? [])
-        } catch {
-          /* keep empty */
-        }
-      }
-    } catch (e: unknown) {
-      setModelos([])
-      setErro(axios.isAxiosError(e) ? (e.response?.data?.error ?? e.message) : 'Erro ao carregar modelos')
-    }
-    setLoading(false)
-  }, [lojaAtiva])
-
-  useEffect(() => { void carregar() }, [carregar])
-
-  const salvar = async () => {
-    if (!form.nome.trim() || !form.texto.trim() || !lojaAtiva) return
-    setSaving(true)
-    setErro('')
-    try {
-      if (editId != null) {
-        await axios.put('/api/crm/modelos', {
-          id: editId,
-          codigoFilial: lojaAtiva,
-          ...form,
-        })
-      } else {
-        await axios.post('/api/crm/modelos', { codigoFilial: lojaAtiva, ...form })
-      }
-      setCriando(false)
-      setEditId(null)
-      setForm(EMPTY_FORM)
-      setMsg('Modelo salvo nesta loja!')
-      setTimeout(() => setMsg(''), 2500)
-      await carregar()
-    } catch {
-      setErro('Erro ao salvar. Verifique permissão de edição no CRM.')
-    }
-    setSaving(false)
-  }
-
-  const remover = async (m: CrmModelo) => {
-    if (m.virtual || typeof m.id === 'string') {
-      setErro('Salve o modelo nesta loja antes de remover.')
-      return
-    }
-    if (!confirm(`Remover o modelo "${m.nome}" desta loja?`)) return
-    try {
-      await axios.delete('/api/crm/modelos', {
-        data: { id: m.id, codigoFilial: m.codigoFilial || lojaAtiva },
-      })
-      await carregar()
-    } catch {
-      setErro('Erro ao remover')
-    }
-  }
-
-  const iniciarEdicao = (m: CrmModelo) => {
-    setEditId(m.id)
-    setCriando(true)
-    setForm({
-      nome: m.nome,
-      tipo: m.tipo,
-      canal: m.canal,
-      emoji: m.emoji || '💬',
-      texto: m.texto,
+  const inserirVariavel = (chave: string) => {
+    if (!form) return
+    const el = areaRef.current
+    if (!el) { setForm({ ...form, texto: form.texto + chave }); return }
+    const ini = el.selectionStart ?? form.texto.length
+    const fim = el.selectionEnd ?? form.texto.length
+    const texto = form.texto.slice(0, ini) + chave + form.texto.slice(fim)
+    setForm({ ...form, texto })
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(ini + chave.length, ini + chave.length)
     })
   }
 
-  if (!lojaAtiva && !lojas.length) {
-    return (
-      <Card padding="sm">
-        <p className="text-[13px] text-[var(--ink-ghost)] py-6 text-center">
-          Nenhuma loja disponível para cadastrar modelos.
-        </p>
-      </Card>
-    )
+  const salvar = async () => {
+    if (!form) return
+    if (!form.nome.trim() || !form.texto.trim()) {
+      setErro('Informe o nome e o texto da mensagem.')
+      return
+    }
+    setSalvando(true)
+    setErro('')
+    const corpo = {
+      codigoFilial: ctx.lojaId,
+      nome: form.nome.trim(),
+      tipo: form.tipo,
+      canal: form.canal,
+      icone: form.icone,
+      cor: form.cor,
+      texto: form.texto.trim(),
+    }
+    try {
+      if (form.id == null) await axios.post('/api/crm/modelos', corpo)
+      else await axios.put('/api/crm/modelos', { ...corpo, id: form.id })
+      ctx.recarregarModelos()
+      setForm(null)
+    } catch (e) {
+      setErro(axios.isAxiosError(e) ? (e.response?.data?.error ?? 'Não foi possível salvar o modelo.') : 'Não foi possível salvar o modelo.')
+    }
+    setSalvando(false)
   }
 
+  const confirmarExclusao = async () => {
+    if (!excluir) return
+    setExcluindo(true)
+    try {
+      await axios.delete('/api/crm/modelos', { data: { id: excluir.id, codigoFilial: ctx.lojaId } })
+      ctx.recarregarModelos()
+      setExcluir(null)
+    } catch { /* mantém aberto */ }
+    setExcluindo(false)
+  }
+
+  const amostra = form
+    ? aplicarModelo(form.texto, {
+        nome: 'Maria Souza', loja: ctx.lojaNome, dias: 60,
+        desconto: ctx.config.descontoPadrao, telefoneLoja: ctx.config.telefoneLoja,
+      })
+    : ''
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="min-w-0">
-          <SectionTitle label={`Modelos — ${nomeLojaAtiva}`} icon={MessageCircle} className="mb-0" />
-          <p className="text-[13px] text-[var(--ink-ghost)] mt-1">
-            Defaults do sistema por loja. Edite livremente — cada loja tem a sua cópia.
-            Variáveis: {'{nome}'}, {'{loja}'}, {'{desconto}'}, {'{dias}'}, {'{telefone_loja}'}.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          {lojas.length > 0 && (
-            <div className="relative min-w-[200px]">
-              <Building2 className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-ghost)] pointer-events-none" />
-              <select
-                value={lojaAtiva}
-                onChange={(e) => {
-                  setLojaAtiva(e.target.value)
-                  setCriando(false)
-                  setEditId(null)
-                }}
-                style={{ backgroundImage: selectChevron }}
-                className="select-base !pl-8"
-              >
-                {lojas.map((l) => (
-                  <option key={l.cod} value={l.cod}>{l.nome}</option>
-                ))}
-              </select>
-            </div>
+    <div className="flex flex-col gap-4">
+      <Card padding="sm">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex-1 min-w-[240px]">
+            <h3 className="text-[14px] font-semibold text-[var(--ink)]">Modelos de mensagem — {ctx.lojaNome}</h3>
+            <p className="text-[12px] text-[var(--ink-ghost)] mt-0.5">
+              Textos prontos usados ao contatar clientes por WhatsApp e e-mail. Variáveis como {'{nome}'} são preenchidas automaticamente.
+            </p>
+          </div>
+          {editavel && (
+            <Button variant="primary" size="sm" onClick={() => { setErro(''); setForm(formVazio(filtro !== 'todos' ? filtro : 'aniversario')) }}>
+              <Plus className="w-4 h-4" /> Novo modelo
+            </Button>
           )}
-          {msg && <span className="text-[12px] text-[var(--success)]">{msg}</span>}
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => {
-              setCriando(true)
-              setEditId(null)
-              setForm(EMPTY_FORM)
-            }}
-          >
-            <Plus className="w-3.5 h-3.5" /> Novo modelo
-          </Button>
         </div>
-      </div>
+        <Chips className="mt-3" value={filtro} onChange={setFiltro} opcoes={opcoesFiltro} />
+      </Card>
 
-      {erro && (
-        <div className="text-[13px] text-[var(--danger)] bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-          {erro}
-        </div>
-      )}
-
-      {criando && (
+      {visiveis.length === 0 ? (
         <Card padding="sm">
-          <div className="flex items-center justify-between mb-3">
-            <div className="text-[14px] font-medium text-[var(--ink)]">
-              {editId != null ? 'Editar modelo' : 'Novo modelo'}
-              <span className="text-[12px] text-[var(--ink-ghost)] font-normal ml-2">({nomeLojaAtiva})</span>
-            </div>
-            <button type="button" onClick={() => { setCriando(false); setEditId(null) }} className="text-[var(--ink-ghost)]">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <FieldInput
-              label="Nome *"
-              value={form.nome}
-              onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))}
-            />
-            <FieldInput
-              label="Emoji"
-              value={form.emoji}
-              onChange={(e) => setForm((f) => ({ ...f, emoji: e.target.value }))}
-            />
-            <FieldSelect
-              label="Tipo"
-              value={form.tipo}
-              onChange={(e) => setForm((f) => ({ ...f, tipo: e.target.value }))}
-            >
-              {TIPOS.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
-              ))}
-            </FieldSelect>
-            <FieldSelect
-              label="Canal"
-              value={form.canal}
-              onChange={(e) => setForm((f) => ({ ...f, canal: e.target.value }))}
-            >
-              <option value="whatsapp">WhatsApp</option>
-              <option value="email">E-mail</option>
-            </FieldSelect>
-          </div>
-          <label className="text-[12px] text-[var(--ink-ghost)] uppercase tracking-wide">Texto *</label>
-          <textarea
-            value={form.texto}
-            onChange={(e) => setForm((f) => ({ ...f, texto: e.target.value }))}
-            rows={8}
-            className="w-full mt-1 px-3 py-2 text-[13px] border border-[var(--border)] rounded-xl bg-[var(--bg-subtle)] focus:outline-none focus:border-[var(--acc)] font-mono"
-            placeholder="Olá, {nome}! ..."
+          <Vazio
+            icon={MessageSquareText}
+            titulo="Nenhum modelo por aqui"
+            texto="Crie um modelo para agilizar o contato com os clientes."
+            acao={editavel && (
+              <Button variant="primary" size="sm" onClick={() => setForm(formVazio())}>
+                <Plus className="w-4 h-4" /> Novo modelo
+              </Button>
+            )}
           />
-          <div className="flex justify-end gap-2 mt-3">
-            <Button variant="secondary" size="md" onClick={() => { setCriando(false); setEditId(null) }}>
-              Cancelar
-            </Button>
-            <Button variant="primary" size="md" onClick={salvar} disabled={saving || !form.nome.trim() || !form.texto.trim()} loading={saving}>
-              <Save className="w-3.5 h-3.5" /> Salvar nesta loja
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      {loading ? (
-        <Card padding="sm">
-          <div className="py-8 text-center text-[13px] text-[var(--ink-ghost)]">Carregando modelos padrão…</div>
-        </Card>
-      ) : !modelos.length && !criando ? (
-        <Card padding="sm">
-          <div className="py-8 text-center">
-            <MessageCircle className="w-8 h-8 text-[var(--ink-ghost)] mx-auto mb-3 opacity-40" />
-            <div className="text-[14px] text-[var(--ink)] font-medium mb-1">Não foi possível carregar os padrões</div>
-            <div className="text-[13px] text-[var(--ink-ghost)] mb-4">
-              Tente novamente ou crie um modelo manualmente.
-            </div>
-            <Button variant="secondary" size="md" onClick={() => void carregar()} disabled={saving}>
-              Tentar de novo
-            </Button>
-          </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {modelos.map((modelo) => {
-            const aberto = expandido === modelo.id
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {visiveis.map((m) => {
+            const cor = corDoModelo(m)
+            const Icone = iconeDe(m)
+            const CanalIcon = m.canal === 'email' ? Mail : MessageCircle
             return (
               <div
-                key={String(modelo.id)}
-                className="bg-[var(--surface)] border border-[var(--border)] rounded-[14px] p-4 shadow-[var(--shadow-card)]"
+                key={String(m.id)}
+                className="relative bg-[var(--surface)] border border-[var(--border)] rounded-[14px] shadow-[var(--shadow-card)] overflow-hidden flex"
               >
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[18px] shrink-0">{modelo.emoji || '💬'}</span>
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-medium text-[var(--ink)] truncate">{modelo.nome}</div>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className={cn('text-[11px] px-1.5 py-0.5 rounded-full border font-medium', COR_TIPO[modelo.tipo] ?? COR_TIPO.geral)}>
-                          {modelo.tipo}
+                <div className={cn('w-1.5 shrink-0', cor.solid)} />
+                <div className="flex-1 min-w-0 p-3.5">
+                  <div className="flex items-start gap-3">
+                    <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center shrink-0', cor.soft)}>
+                      <Icone className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[14px] font-semibold text-[var(--ink)] truncate">{m.nome}</div>
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        <span className={cn('text-[11px] px-1.5 py-0.5 rounded-md border', cor.soft, cor.border)}>{rotuloTipo(m.tipo)}</span>
+                        <span className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--ink-faint)]">
+                          <CanalIcon className="w-3 h-3" /> {m.canal === 'email' ? 'E-mail' : 'WhatsApp'}
                         </span>
-                        <span className="text-[11px] text-[var(--ink-ghost)] flex items-center gap-1">
-                          {modelo.canal === 'whatsapp'
-                            ? <MessageCircle className="w-2.5 h-2.5" />
-                            : <Mail className="w-2.5 h-2.5" />}
-                          {modelo.canal}
-                        </span>
-                        {modelo.virtual && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
-                            padrão
-                          </span>
-                        )}
                       </div>
                     </div>
+                    {editavel && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button" title="Editar" aria-label="Editar modelo"
+                          onClick={() => { setErro(''); setForm(aFormulario(m)) }}
+                          className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--ink-faint)] hover:bg-[var(--acc-pale)] hover:text-[var(--acc)] transition-colors"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button" title="Excluir" aria-label="Excluir modelo"
+                          disabled={m.virtual}
+                          onClick={() => setExcluir(m)}
+                          className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--ink-faint)] hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <button type="button" onClick={() => setExpandido(aberto ? null : modelo.id)} className="text-[var(--ink-ghost)]">
-                    <ChevronDown className={cn('w-4 h-4 transition-transform', aberto && 'rotate-180')} />
-                  </button>
-                </div>
-
-                {aberto && (
-                  <div className="mt-3 bg-[var(--bg-subtle)] rounded-lg p-3 text-[12px] text-[var(--ink-muted)] leading-relaxed whitespace-pre-wrap font-mono border border-[var(--border)]">
-                    {modelo.texto}
-                  </div>
-                )}
-
-                <div className="flex items-center gap-2 mt-3 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void navigator.clipboard.writeText(modelo.texto)
-                      setCopiado(modelo.id)
-                      setTimeout(() => setCopiado(null), 2000)
-                    }}
-                    className="flex items-center gap-1.5 text-[12px] px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] text-[var(--ink-ghost)] hover:text-[var(--acc)]"
-                  >
-                    {copiado === modelo.id
-                      ? <CheckCircle className="w-3 h-3 text-[var(--success)]" />
-                      : <Copy className="w-3 h-3" />}
-                    {copiado === modelo.id ? 'Copiado!' : 'Copiar'}
-                  </button>
-                  {onUsar && (
-                    <button
-                      type="button"
-                      onClick={() => onUsar(modelo)}
-                      className="flex items-center gap-1.5 text-[12px] px-2.5 py-1.5 rounded-lg bg-[var(--acc-pale)] border border-[var(--acc-border)] text-[var(--acc)] font-medium"
-                    >
-                      Usar
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => iniciarEdicao(modelo)}
-                    className="flex items-center gap-1 text-[12px] px-2.5 py-1.5 rounded-lg text-[var(--ink-ghost)] hover:text-[var(--acc)]"
-                  >
-                    <Edit2 className="w-3 h-3" /> Editar
-                  </button>
-                  {!modelo.virtual && (
-                    <button
-                      type="button"
-                      onClick={() => void remover(modelo)}
-                      className="flex items-center gap-1 text-[12px] px-2.5 py-1.5 rounded-lg text-[var(--ink-ghost)] hover:text-[var(--danger)]"
-                    >
-                      <Trash2 className="w-3 h-3" /> Remover
-                    </button>
-                  )}
+                  <p className="mt-3 text-[12px] leading-relaxed text-[var(--ink-muted)] bg-[var(--bg-subtle)] rounded-lg p-2.5 whitespace-pre-wrap line-clamp-4">
+                    {m.texto}
+                  </p>
                 </div>
               </div>
             )
           })}
         </div>
       )}
+
+      {/* Edição em modal */}
+      <Modal
+        open={!!form}
+        onClose={() => !salvando && setForm(null)}
+        size="xl"
+        zIndex={60}
+        title={form?.id == null ? 'Novo modelo de mensagem' : 'Editar modelo de mensagem'}
+        footer={
+          <>
+            {erro && <span className="text-[12px] text-[var(--danger)] mr-auto">{erro}</span>}
+            <Button variant="secondary" size="md" onClick={() => setForm(null)} disabled={salvando}>Cancelar</Button>
+            <Button variant="primary" size="md" onClick={() => void salvar()} loading={salvando}>Salvar modelo</Button>
+          </>
+        }
+      >
+        {form && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="flex flex-col gap-3.5">
+              <Campo label="Nome do modelo">
+                <input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} placeholder="Ex.: Parabéns com desconto" className={inputCompacto} />
+              </Campo>
+              <div className="grid grid-cols-2 gap-3">
+                <Campo label="Usado para">
+                  <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className={inputCompacto}>
+                    {opcoesTipo.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  </select>
+                </Campo>
+                <Campo label="Canal">
+                  <select value={form.canal} onChange={(e) => setForm({ ...form, canal: e.target.value as Form['canal'] })} className={inputCompacto}>
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="email">E-mail</option>
+                  </select>
+                </Campo>
+              </div>
+
+              <div>
+                <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Cor</span>
+                <div className="flex gap-2 flex-wrap">
+                  {PALETA.map((c) => (
+                    <button
+                      key={c.id} type="button" title={c.label} aria-label={c.label}
+                      onClick={() => setForm({ ...form, cor: c.id })}
+                      className={cn(
+                        'w-7 h-7 rounded-full flex items-center justify-center ring-offset-2 ring-offset-[var(--surface)] transition-all',
+                        c.solid, form.cor === c.id ? 'ring-2 ring-[var(--ink-muted)]' : 'hover:scale-110'
+                      )}
+                    >
+                      {form.cor === c.id && <Check className="w-3.5 h-3.5 text-white" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Ícone</span>
+                <div className="grid grid-cols-8 gap-1.5 max-h-[132px] overflow-y-auto p-1 border border-[var(--border)] rounded-xl">
+                  {Object.entries(ICONES).map(([nome, Ico]) => {
+                    const cor = PALETA.find((c) => c.id === form.cor) ?? PALETA[0]
+                    const ativo = form.icone === nome
+                    return (
+                      <button
+                        key={nome} type="button" title={nome} aria-label={nome}
+                        onClick={() => setForm({ ...form, icone: nome })}
+                        className={cn(
+                          'h-9 rounded-lg flex items-center justify-center transition-colors',
+                          ativo ? cn(cor.soft, 'ring-1', cor.border) : 'text-[var(--ink-faint)] hover:bg-[var(--bg-subtle)]'
+                        )}
+                      >
+                        <Ico className="w-4 h-4" />
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <Campo label="Texto da mensagem">
+                <textarea
+                  ref={areaRef} rows={8} value={form.texto}
+                  onChange={(e) => setForm({ ...form, texto: e.target.value })}
+                  placeholder="Olá {nome}! …"
+                  className="w-full px-3 py-2 text-[13px] leading-relaxed border border-[var(--border)] rounded-[10px] bg-[var(--surface)] focus:outline-none focus:border-[var(--acc)] resize-y"
+                />
+              </Campo>
+              <div>
+                <span className="text-[11px] text-[var(--ink-ghost)] block mb-1.5">Clique para inserir uma variável no texto:</span>
+                <div className="flex gap-1.5 flex-wrap">
+                  {VARIAVEIS_MODELO.map((v) => (
+                    <button
+                      key={v.chave} type="button" title={v.descricao} onClick={() => inserirVariavel(v.chave)}
+                      className="text-[11px] font-mono px-2 py-1 rounded-md bg-[var(--acc-pale)] text-[var(--acc)] hover:bg-[var(--acc)] hover:text-white transition-colors"
+                    >
+                      {v.chave}
+                    </button>
+                  ))}
+                </div>
+                {form.canal === 'email' && (
+                  <p className="text-[11px] text-[var(--ink-ghost)] mt-2">
+                    Para definir o assunto, comece o texto com <span className="font-mono">Assunto: …</span> e pule uma linha.
+                  </p>
+                )}
+              </div>
+              <div>
+                <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Prévia (cliente de exemplo)</span>
+                <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border)] p-3 text-[12px] leading-relaxed text-[var(--ink-muted)] whitespace-pre-wrap min-h-[72px] max-h-[150px] overflow-y-auto">
+                  {amostra || <span className="text-[var(--ink-ghost)]">A mensagem aparecerá aqui.</span>}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmModal
+        open={!!excluir}
+        titulo="Excluir modelo"
+        carregando={excluindo}
+        onClose={() => setExcluir(null)}
+        onConfirm={() => void confirmarExclusao()}
+        descricao={<>Tem certeza que deseja excluir o modelo <strong>{excluir?.nome}</strong>? Essa ação não pode ser desfeita.</>}
+      />
     </div>
   )
 }

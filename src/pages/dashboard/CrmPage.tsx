@@ -1,262 +1,135 @@
-import { useState, useEffect } from 'react'
-import { format } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
-import {
-  Moon, Crown, Cake, MessageCircle, Mail, Send,
-  Sparkles, TrendingDown, Edit2
-} from 'lucide-react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
+import axios from 'axios'
+import { ClipboardList, LayoutDashboard, Settings, Store, Users } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout'
-import { Card, SectionTitle, Badge } from '@/components/ui'
-import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
-import { useFiliais }     from '@/hooks/useFiliais'
+import { useContentLoading } from '@/hooks/useSession'
+import { useFiliais } from '@/hooks/useFiliais'
 import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
-import { fmt, cn, upperNome } from '@/lib/utils'
-import axios              from 'axios'
-import { MetaContatoRetorno } from '@/features/crm/components/MetaContatoRetorno'
-import { CrmModelosPanel, type CrmModelo } from '@/features/crm/components/CrmModelosPanel'
-import {
-  DiasSemCompraFilter,
-  DEFAULT_DIAS_RANGE,
-  type DiasRange,
-} from '@/features/clientes/components/DiasSemCompraFilter'
+import { cn } from '@/lib/utils'
+import type { CrmConfig, CrmCtx, CrmModelo, CrmPermissoes } from '@/features/crm/types'
+import { ClientesTab } from '@/features/crm/components/ClientesTab'
+import { ConfigTab, secoesConfig } from '@/features/crm/components/ConfigTab'
+import { FilaTab } from '@/features/crm/components/FilaTab'
+import { VisaoGeral } from '@/features/crm/components/VisaoGeral'
 
-type AbaId = 'aniversariantes' | 'dormentes' | 'vip' | 'reativacao' | 'modelos'
+type AbaId = 'visao' | 'clientes' | 'fila' | 'config'
 
-interface Cliente {
-  CODIGO_CLIENTE: string; CLIENTE_VAREJO: string; FILIAL: string
-  DDD_CELULAR: string; CELULAR: string; EMAIL: string | null
-  ULTIMA_COMPRA: string | null; DIAS_SEM_COMPRA: number | null
-  CONCEITO: string | null; TIPO_VAREJO: string | null
-  MES_ANIV?: number; DIA_ANIV?: number
-  totalGasto?: number; totalCompras?: number
+const CONFIG_PADRAO: CrmConfig = {
+  janelaRetornoDias: 15,
+  gapReativacaoDias: 45,
+  diasInativoPadrao: 90,
+  diasRecontato: 7,
+  descontoPadrao: 15,
+  telefoneLoja: '',
 }
 
-// â”€â”€ Componente de linha de cliente â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-function ClienteRow({
-  c, modelo, loja, codigoFilial, origem, jaContatado, onContato,
-}: {
-  c: Cliente
-  modelo?: string
-  loja?: string
-  codigoFilial?: string
-  origem: string
-  jaContatado?: boolean
-  onContato?: (canal: 'whatsapp' | 'email') => void
-}) {
-  const temFone = c.DDD_CELULAR || c.CELULAR
-  const nome1   = c.CLIENTE_VAREJO.split(' ')[0]
-  const waNro   = `55${c.DDD_CELULAR ?? ''}${c.CELULAR ?? ''}`
-
-  const textoFinal = (modelo ?? '')
-    .replace(/{nome}/g,  nome1)
-    .replace(/{loja}/g,  loja ?? 'nossa loja')
-    .replace(/{dias}/g,  String(c.DIAS_SEM_COMPRA ?? ''))
-    .replace(/{desconto}/g, '15')
-    .replace(/{data}/g,  format(new Date(), "dd/MM", { locale: ptBR }))
-    .replace(/{hora}/g,  '14h')
-    .replace(/{telefone_loja}/g, '')
-
-  const msgEnc   = encodeURIComponent(textoFinal)
-  const assunto  = encodeURIComponent(`Ola ${nome1}!`)
-  const corpoEnc = encodeURIComponent(textoFinal)
-
-  const sev = (c.DIAS_SEM_COMPRA ?? 0) > 180 ? 'danger'
-            : (c.DIAS_SEM_COMPRA ?? 0) > 90  ? 'warn' : 'neutral'
-
-  const registrarEAbrir = async (canal: 'whatsapp' | 'email', url: string) => {
-    if (codigoFilial && c.CODIGO_CLIENTE) {
-      try {
-        await axios.post('/api/crm/contatos', {
-          codigoFilial,
-          codigoCliente: c.CODIGO_CLIENTE,
-          canal,
-          origem,
-        })
-        onContato?.(canal)
-      } catch { /* não bloqueia o contato */ }
-    }
-    window.open(url, '_blank')
-  }
-
-  return (
-    <div className="flex items-center gap-3 py-2 border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg-subtle)] -mx-1 px-1 rounded-lg transition-colors">
-      <div className="w-7 h-7 rounded-full bg-[var(--acc-pale)] flex items-center justify-center text-[12px] font-medium text-[var(--acc)] shrink-0">
-        {upperNome(c.CLIENTE_VAREJO).charAt(0)}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <div className="text-[13px] font-medium text-[var(--ink)] truncate">{upperNome(c.CLIENTE_VAREJO)}</div>
-          {jaContatado && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200 shrink-0">
-              já contatado
-            </span>
-          )}
-        </div>
-        <div className="text-[13px] text-[var(--ink-ghost)] flex items-center gap-2">
-          {c.DIAS_SEM_COMPRA !== null && (
-            <span className={cn(sev === 'danger' ? 'text-[var(--danger)]' : sev === 'warn' ? 'text-[var(--warn)]' : '')}>
-              {c.DIAS_SEM_COMPRA}d sem comprar
-            </span>
-          )}
-          {c.CONCEITO && <span>· {c.CONCEITO}</span>}
-          {c.totalGasto && <span>· {fmt.currencyShort(c.totalGasto)}</span>}
-          {c.MES_ANIV && <span>· aniv: {c.DIA_ANIV}/{c.MES_ANIV}</span>}
-        </div>
-      </div>
-      <div className="flex items-center gap-1.5 shrink-0">
-        {temFone && (
-          <button
-            onClick={() => registrarEAbrir('whatsapp', `https://wa.me/${waNro}?text=${msgEnc}`)}
-            title="WhatsApp"
-            className="w-7 h-7 flex items-center justify-center rounded-lg bg-green-100 hover:bg-green-200 text-green-700 transition-colors"
-          >
-            <MessageCircle className="w-3.5 h-3.5" />
-          </button>
-        )}
-        {c.EMAIL && (
-          <button
-            onClick={() => registrarEAbrir('email', `mailto:${c.EMAIL}?subject=${assunto}&body=${corpoEnc}`)}
-            title="E-mail"
-            className="w-7 h-7 flex items-center justify-center rounded-lg bg-[var(--acc-pale)] hover:bg-[var(--acc)] hover:text-white text-[var(--acc)] transition-colors"
-          >
-            <Mail className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
-    </div>
-  )
+const PERMISSOES_PADRAO: CrmPermissoes = {
+  editarConfig: false,
+  editarModelos: false,
+  distribuir: false,
+  metasLoja: false,
+  metasVendedor: false,
+  somenteProprios: true,
 }
 
-// â”€â”€ Pagina principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function CRMPage() {
-  const user = useCurrentUser()
   const { data: filiais, isLoading: lFiliais } = useFiliais()
   const { filiaisAtivas } = useFiliaisAtivas()
-  const [aba,         setAba]         = useState<AbaId>('aniversariantes')
-  const [clientes,    setClientes]    = useState<Cliente[]>([])
-  const [loading,     setLoading]     = useState(true)
-  const [modeloSel,   setModeloSel]   = useState<CrmModelo | null>(null)
-  const [modelosLoja, setModelosLoja] = useState<CrmModelo[]>([])
-  const [diasRange,   setDiasRange]   = useState<DiasRange>({
-    ...DEFAULT_DIAS_RANGE,
-    presetId: '90',
-    diasMin: 90,
-  })
-  const [kpis,        setKpis]        = useState<any>(null)
-  const [kpisReady,   setKpisReady]   = useState(false)
-  const [contatados,  setContatados]  = useState<Set<string>>(new Set())
-  const [versaoMetas, setVersaoMetas] = useState(0)
 
-  const filiaisAcess = (filiais ?? []).filter(f => user.filiais.map(x=>x.trim()).includes(f.COD_FILIAL.trim()))
-  const filiaisParam = filiaisAtivas
-  const nomeFilial = filiaisParam.length === 1
-    ? filiaisAcess.find(f => f.COD_FILIAL.trim() === filiaisParam[0])?.FILIAL ?? filiaisParam[0]
-    : 'todas as lojas'
+  const [aba, setAba] = useState<AbaId>('visao')
+  const [configSub, setConfigSub] = useState('metas')
+  const [segmentoInicial, setSegmentoInicial] = useState<string | undefined>()
+  const [lojaSel, setLojaSel] = useState('')
+  const [versao, setVersao] = useState(0)
 
-  const resolverCodFilial = (c: Cliente) => {
-    if (filiaisParam.length === 1) return filiaisParam[0]
-    const byName = filiaisAcess.find(f =>
-      String(f.FILIAL || '').trim().toLowerCase() === String(c.FILIAL || '').trim().toLowerCase()
-    )
-    return byName?.COD_FILIAL ?? filiaisParam[0] ?? ''
+  const [config, setConfig] = useState<CrmConfig>(CONFIG_PADRAO)
+  const [perm, setPerm] = useState<CrmPermissoes>(PERMISSOES_PADRAO)
+  const [codigoVendedor, setCodigoVendedor] = useState<string | null>(null)
+  const [modelos, setModelos] = useState<CrmModelo[]>([])
+  const [cfgPronta, setCfgPronta] = useState(false)
+  const filiaisKey = filiaisAtivas.join(',')
+
+  const lojas = useMemo(() => {
+    const ativas = new Set(filiaisAtivas.map((f) => f.trim()))
+    return (filiais ?? [])
+      .filter((f) => ativas.has(String(f.COD_FILIAL).trim()))
+      .map((f) => ({ cod: String(f.COD_FILIAL).trim(), nome: String(f.FILIAL ?? f.COD_FILIAL).trim() }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filiais, filiaisKey])
+
+  // Loja única para fila, distribuição e configurações
+  const lojaId = useMemo(() => {
+    if (filiaisAtivas.length === 1) return filiaisAtivas[0]
+    if (lojaSel && filiaisAtivas.includes(lojaSel)) return lojaSel
+    return filiaisAtivas[0] ?? ''
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filiaisKey, lojaSel])
+  const lojaNome = lojas.find((l) => l.cod === lojaId)?.nome ?? (lojaId || 'Loja')
+
+  // Configuração e permissões
+  const recarregarConfig = useCallback(() => {
+    if (!lojaId) { setCfgPronta(true); return }
+    axios.get('/api/crm/config', { params: { filiais: lojaId } })
+      .then((r) => {
+        setConfig({ ...CONFIG_PADRAO, ...(r.data.config ?? {}) })
+        setPerm({ ...PERMISSOES_PADRAO, ...(r.data.permissoes ?? {}) })
+        setCodigoVendedor(r.data.codigoVendedor ?? null)
+      })
+      .catch(() => undefined)
+      .finally(() => setCfgPronta(true))
+  }, [lojaId])
+  useEffect(() => { recarregarConfig() }, [recarregarConfig])
+
+  // Modelos de mensagem da loja
+  const recarregarModelos = useCallback(() => {
+    if (!lojaId) { setModelos([]); return }
+    axios.get('/api/crm/modelos', { params: { filiais: lojaId } })
+      .then((r) => setModelos(r.data.data ?? []))
+      .catch(() => setModelos([]))
+  }, [lojaId])
+  useEffect(() => { recarregarModelos() }, [recarregarModelos])
+
+  const temConfig = secoesConfig(perm).length > 0
+
+  // Aba de configurações some se o perfil não pode configurar nada
+  useEffect(() => { if (aba === 'config' && cfgPronta && !temConfig) setAba('visao') }, [aba, cfgPronta, temConfig])
+
+  const irPara = useCallback((destino: AbaId, sub?: string) => {
+    if (destino === 'config' && sub) setConfigSub(sub)
+    if (destino === 'clientes') setSegmentoInicial(sub)
+    setAba(destino)
+  }, [])
+
+  const ctx: CrmCtx = {
+    filiais: filiaisAtivas,
+    lojaId,
+    lojaNome,
+    lojas,
+    onTrocarLoja: setLojaSel,
+    config,
+    perm,
+    modelos,
+    recarregarModelos,
+    recarregarConfig,
+    codigoVendedor,
+    onContatoRegistrado: () => setVersao((n) => n + 1),
+    irPara,
   }
-
-  const origemAba =
-    aba === 'aniversariantes' ? 'aniversariantes'
-    : aba === 'dormentes' ? 'dormentes'
-    : aba === 'reativacao' ? 'reativacao'
-    : 'vip'
-
-  // Carregar KPIs CRM do mês
-  useEffect(() => {
-    if (!filiaisParam.length) {
-      setKpisReady(true)
-      return
-    }
-    setKpisReady(false)
-    Promise.all([
-      axios.get('/api/crm/kpis', { params: { filiais: filiaisParam.join(',') } })
-        .then(r => setKpis(r.data))
-        .catch(() => setKpis(null)),
-      axios.get('/api/crm/contatos', { params: { filiais: filiaisParam.join(','), dias: 7 } })
-        .then(r => setContatados(new Set((r.data.data ?? []).map((x: string) => String(x).trim()))))
-        .catch(() => setContatados(new Set())),
-    ]).finally(() => setKpisReady(true))
-  }, [filiaisParam.join(',')])
-
-  // Carregar clientes conforme a aba
-  useEffect(() => {
-    if (aba === 'modelos') return
-    setLoading(true)
-    setClientes([])
-    const params: any = { filiais: filiaisParam.join(',') }
-
-    let endpoint = ''
-    if (aba === 'aniversariantes') { endpoint = '/api/clientes/aniversariantes'; params.janela = 'mes' }
-    else if (aba === 'dormentes' || aba === 'reativacao') {
-      endpoint = '/api/clientes/dormentes'
-      params.diasMin = diasRange.diasMin
-      params.diasMax = diasRange.diasMax
-    }
-    else if (aba === 'vip')        { endpoint = '/api/crm/vip' }
-
-    if (!endpoint) { setLoading(false); return }
-
-    axios.get(endpoint, { params })
-      .then(r => setClientes(r.data.data ?? []))
-      .catch(() => setClientes([]))
-      .finally(() => setLoading(false))
-  }, [aba, diasRange.diasMin, diasRange.diasMax, diasRange.presetId, filiaisParam.join(',')])
-
-  // Carrega modelos da loja selecionada (ou da primeira) para campanhas
-  useEffect(() => {
-    const filial = filiaisParam[0] ?? ''
-    if (!filial) {
-      setModelosLoja([])
-      return
-    }
-    axios.get('/api/crm/modelos', { params: { filiais: filial } })
-      .then((r) => setModelosLoja(r.data.data ?? []))
-      .catch(() => setModelosLoja([]))
-  }, [filiaisParam.join(',')])
-
-  // Modelo sugerido por aba a partir dos cadastrados na loja
-  useEffect(() => {
-    if (aba === 'modelos') return
-    const tipoPreferido =
-      aba === 'aniversariantes' ? 'aniversario'
-      : aba === 'dormentes' || aba === 'reativacao' ? 'reativacao'
-      : aba === 'vip' ? 'vip'
-      : null
-    if (!tipoPreferido) return
-    const match = modelosLoja.find((m) => m.tipo === tipoPreferido)
-    setModeloSel(match ?? modelosLoja[0] ?? null)
-  }, [aba, modelosLoja])
-
-  const r = kpis?.resumo
-  const pctMeta = r?.percentualMetaContatos
-  const pctFat = r?.percentualFatReativados
-  const corMeta = pctMeta == null ? 'text-[var(--ink)]'
-    : pctMeta >= 100 ? 'text-[var(--success)]'
-    : pctMeta >= 80 ? 'text-[var(--acc)]'
-    : 'text-[var(--danger)]'
-
-  const ABAS: { id: AbaId; label: string; icon: any; desc: string; cor: string }[] = [
-    { id: 'aniversariantes', label: 'Aniversariantes',  icon: Cake,          desc: 'Parabéns e ofertas especiais', cor: 'text-pink-600' },
-    { id: 'dormentes',       label: 'Inativos',         icon: Moon,          desc: 'Clientes sem compra recente',  cor: 'text-amber-600' },
-    { id: 'reativacao',      label: 'Reativação',       icon: TrendingDown,  desc: 'Recuperar clientes perdidos',  cor: 'text-red-600' },
-    { id: 'vip',             label: 'Clientes VIP',     icon: Crown,         desc: 'Melhores compradores',         cor: 'text-purple-600' },
-    { id: 'modelos',         label: 'Modelos de msg',   icon: MessageCircle, desc: 'Mensagens prontas para usar',  cor: 'text-[var(--acc)]' },
-  ]
 
   const pageLoading = useContentLoading({
     filiaisLoading: lFiliais,
-    filiaisQuery: filiaisParam,
-    waiting: [
-      !kpisReady,
-      ...(aba !== 'modelos' ? [loading] : []),
-    ],
+    filiaisQuery: filiaisAtivas,
+    waiting: [!cfgPronta],
   })
+
+  const abas: { id: AbaId; label: string; desc: string; icon: typeof Users }[] = [
+    { id: 'visao', label: 'Visão geral', desc: 'Metas e resultados', icon: LayoutDashboard },
+    { id: 'clientes', label: 'Clientes', desc: 'Aniversariantes e inativos', icon: Users },
+    { id: 'fila', label: perm.somenteProprios ? 'Minha fila' : 'Fila de contatos', desc: perm.somenteProprios ? 'Clientes para você contatar' : 'Distribuição entre vendedores', icon: ClipboardList },
+    ...(temConfig ? [{ id: 'config' as const, label: 'Configurações', desc: 'Metas, modelos e parâmetros', icon: Settings }] : []),
+  ]
+
+  const mostrarLoja = lojas.length > 1 && (aba === 'fila' || aba === 'config')
 
   return (
     <DashboardLayout
@@ -264,234 +137,52 @@ export default function CRMPage() {
       subtitulo="Relacionamento e comunicação com clientes"
       loading={pageLoading}
       actions={
-        <>
-          {(aba === 'dormentes' || aba === 'reativacao' || aba === 'aniversariantes') && (
-            <DiasSemCompraFilter value={diasRange} onChange={setDiasRange} />
-          )}
-        </>
+        mostrarLoja ? (
+          <label className="flex items-center gap-2 text-[12px] text-[var(--ink-ghost)]">
+            <Store className="w-4 h-4" />
+            <select
+              value={lojaId}
+              onChange={(e) => setLojaSel(e.target.value)}
+              className="h-9 px-3 text-[13px] border border-[var(--border)] rounded-[10px] bg-[var(--surface)] text-[var(--ink)] focus:outline-none focus:border-[var(--acc)]"
+            >
+              {lojas.map((l) => <option key={l.cod} value={l.cod}>{l.nome}</option>)}
+            </select>
+          </label>
+        ) : undefined
       }
     >
-        {/* Strip indicador CRM */}
-        {(
-          <div className="grid grid-cols-4 gap-3">
-            <div className="bg-[var(--surface)] border border-[var(--border)] border-l-4 border-l-[var(--acc)] rounded-xl p-3.5 shadow-[var(--shadow-card)]">
-              <div className="text-[12px] text-[var(--ink-ghost)] font-medium mb-1">Meta contatos / mês</div>
-              <div className="text-[18px] font-medium text-[var(--acc)]">{r?.metaContatos || '—'}</div>
-              {(r?.metaContatos ?? 0) > 0 && (
-                <div className="text-[11px] text-[var(--ink-ghost)] mt-0.5">
-                  ≈ {Number(r?.ritmoDiario ?? 0).toFixed(1)}/dia ({r?.diasUteis ?? 0} dias úteis)
-                </div>
+      <div className={cn('grid gap-3', abas.length === 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-3')}>
+        {abas.map((a) => {
+          const Icon = a.icon
+          const ativo = aba === a.id
+          return (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => setAba(a.id)}
+              className={cn(
+                'flex items-center gap-3 p-3 rounded-[14px] border transition-all text-left',
+                ativo
+                  ? 'bg-[var(--acc-pale)] border-[var(--acc-border)] shadow-[var(--shadow-card2)]'
+                  : 'bg-[var(--surface)] border-[var(--border)] hover:border-[var(--acc-border)] shadow-[var(--shadow-card)]'
               )}
-            </div>
-            <div className={cn(
-              'bg-[var(--surface)] border border-[var(--border)] border-l-4 rounded-xl p-3.5 shadow-[var(--shadow-card)]',
-              pctMeta != null && pctMeta >= 100 ? 'border-l-[var(--success)]' : pctMeta != null && pctMeta >= 80 ? 'border-l-[var(--acc)]' : 'border-l-[var(--warn)]'
-            )}>
-              <div className="text-[12px] text-[var(--ink-ghost)] font-medium mb-1">Contatos no mês</div>
-              <div className={cn('text-[18px] font-medium', corMeta)}>{r?.contatosRealizados ?? 0}</div>
-              <div className="text-[11px] text-[var(--ink-ghost)] mt-0.5">
-                hoje: {r?.contatosHoje ?? 0}
-                {pctMeta != null && ` · ${fmt.number(pctMeta, 0)}% da meta`}
+            >
+              <div className={cn('w-9 h-9 rounded-lg flex items-center justify-center shrink-0', ativo ? 'bg-[var(--acc)] text-white' : 'bg-[var(--bg-subtle)] text-[var(--ink-faint)]')}>
+                <Icon className="w-4 h-4" />
               </div>
-            </div>
-            <div className={cn(
-              'bg-[var(--surface)] border border-[var(--border)] border-l-4 rounded-xl p-3.5 shadow-[var(--shadow-card)]',
-              pctMeta != null && pctMeta >= 100 ? 'border-l-[var(--success)]' : pctMeta != null && pctMeta >= 80 ? 'border-l-[var(--acc)]' : 'border-l-[var(--warn)]'
-            )}>
-              <div className="text-[12px] text-[var(--ink-ghost)] font-medium mb-1">% meta atingida</div>
-              <div className={cn('text-[18px] font-medium', corMeta)}>
-                {pctMeta != null ? `${fmt.number(pctMeta, 0)}%` : '—'}
+              <div className="min-w-0">
+                <div className={cn('text-[13px] font-medium', ativo ? 'text-[var(--acc)]' : 'text-[var(--ink)]')}>{a.label}</div>
+                <div className="text-[12px] text-[var(--ink-ghost)] truncate">{a.desc}</div>
               </div>
-              <div className="mt-1.5 h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
-                <div
-                  className={cn('h-full rounded-full', pctMeta != null && pctMeta >= 100 ? 'bg-[var(--success)]' : pctMeta != null && pctMeta >= 80 ? 'bg-[var(--acc)]' : 'bg-[var(--warn)]')}
-                  style={{ width: `${Math.min(pctMeta ?? 0, 100)}%` }}
-                />
-              </div>
-            </div>
-            <div className="bg-[var(--surface)] border border-[var(--border)] border-l-4 border-l-[var(--info)] rounded-xl p-3.5 shadow-[var(--shadow-card)]">
-              <div className="text-[12px] text-[var(--ink-ghost)] font-medium mb-1">Fat. reativados</div>
-              <div className="text-[18px] font-medium text-[var(--info)]">{fmt.currencyShort(r?.faturamentoReativados ?? 0)}</div>
-              <div className="text-[11px] text-[var(--ink-ghost)] mt-0.5">
-                {pctFat != null ? `${fmt.number(pctFat, 1)}% do fat.` : '—'}
-                {r?.clientesReativados ? ` · ${r.clientesReativados} clientes` : ''}
-              </div>
-            </div>
-          </div>
-        )}
+            </button>
+          )
+        })}
+      </div>
 
-        <MetaContatoRetorno filiais={filiaisParam} versao={versaoMetas} />
-
-        {/* Cards de aba */}
-        <div className="grid grid-cols-5 gap-3">
-          {ABAS.map(a => {
-            const Icon = a.icon
-            const ativo = aba === a.id
-            return (
-              <button key={a.id} onClick={() => setAba(a.id)}
-                className={cn('flex flex-col items-start gap-2 p-3.5 rounded-[14px] border transition-all text-left',
-                  ativo
-                    ? 'bg-[var(--acc-pale)] border-[var(--acc-border)] shadow-[var(--shadow-card2)]'
-                    : 'bg-[var(--surface)] border-[var(--border)] hover:border-[var(--acc-border)] shadow-[var(--shadow-card)]')}>
-                <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center',
-                  ativo ? 'bg-[var(--acc)] text-white' : 'bg-[var(--bg-subtle)] ' + a.cor)}>
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className={cn('text-[13px] font-medium', ativo ? 'text-[var(--acc)]' : 'text-[var(--ink)]')}>{a.label}</div>
-                  <div className="text-[13px] text-[var(--ink-ghost)]">{a.desc}</div>
-                </div>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Aba: Modelos */}
-        {aba === 'modelos' && (
-          <CrmModelosPanel
-            codigoFilial={filiaisParam[0] ?? ''}
-            nomeFilial={filiaisAcess.find(f => f.COD_FILIAL.trim() === filiaisParam[0])?.FILIAL ?? 'Loja'}
-            filiais={filiaisAcess}
-            onUsar={(m) => {
-              setModeloSel(m)
-              setAba(
-                m.tipo === 'vip' ? 'vip'
-                : m.tipo === 'reativacao' ? 'reativacao'
-                : 'aniversariantes'
-              )
-            }}
-          />
-        )}
-
-        {/* Abas com lista de clientes */}
-        {aba !== 'modelos' && (
-          <div className="grid grid-cols-[1fr_300px] gap-4">
-
-            {/* Lista de clientes */}
-            <Card padding="sm">
-              <div className="flex items-center justify-between mb-3">
-                <SectionTitle
-                  label={
-                    aba === 'aniversariantes' ? 'Aniversariantes do mês'
-                    : aba === 'dormentes'     ? 'Clientes inativos'
-                    : aba === 'reativacao'    ? 'Clientes para reativar'
-                    : 'Clientes VIP'
-                  }
-                  icon={ABAS.find(a => a.id === aba)?.icon}
-                  className="mb-0 flex-1"
-                />
-                <Badge variant="neutral">
-                  {(aba === 'aniversariantes'
-                    ? clientes.filter((c) => {
-                        const d = c.DIAS_SEM_COMPRA
-                        if (d == null) return true
-                        return d >= diasRange.diasMin && d <= diasRange.diasMax
-                      })
-                    : clientes
-                  ).length} clientes
-                </Badge>
-              </div>
-
-              {(() => {
-                const lista =
-                  aba === 'aniversariantes'
-                    ? clientes.filter((c) => {
-                        const d = c.DIAS_SEM_COMPRA
-                        if (d == null) return true
-                        return d >= diasRange.diasMin && d <= diasRange.diasMax
-                      })
-                    : clientes
-                if (lista.length === 0) {
-                  return (
-                    <div className="py-8 text-center text-[13px] text-[var(--ink-ghost)]">
-                      Nenhum cliente encontrado
-                    </div>
-                  )
-                }
-                return (
-                <div className="max-h-[500px] overflow-y-auto">
-                  {lista.slice(0, 100).map(c => (
-                    <ClienteRow
-                      key={c.CODIGO_CLIENTE}
-                      c={c}
-                      modelo={modeloSel?.texto}
-                      loja={nomeFilial}
-                      codigoFilial={resolverCodFilial(c)}
-                      origem={origemAba}
-                      jaContatado={contatados.has(String(c.CODIGO_CLIENTE).trim())}
-                      onContato={() => {
-                        setContatados(prev => new Set([...prev, String(c.CODIGO_CLIENTE).trim()]))
-                        setVersaoMetas(n => n + 1)
-                        axios.get('/api/crm/kpis', { params: { filiais: filiaisParam.join(',') } })
-                          .then(r => setKpis(r.data))
-                          .catch(() => {})
-                      }}
-                    />
-                  ))}
-                </div>
-                )
-              })()}
-            </Card>
-
-            {/* Painel lateral: modelo selecionado + dicas */}
-            <div className="flex flex-col gap-3">
-
-              {/* Modelo ativo */}
-              <Card padding="sm">
-                <SectionTitle label="Mensagem ativa" icon={Send} />
-                {modeloSel ? (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[14px]">{modeloSel.emoji}</span>
-                      <span className="text-[13px] font-medium text-[var(--ink)]">{modeloSel.nome}</span>
-                    </div>
-                    <div className="bg-[var(--bg-subtle)] rounded-lg p-2.5 text-[12px] text-[var(--ink-muted)] leading-relaxed whitespace-pre-wrap font-mono max-h-[180px] overflow-y-auto border border-[var(--border)]">
-                      {modeloSel.texto}
-                    </div>
-                    <div className="text-[13px] text-[var(--ink-ghost)] bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">
-                      {'{nome}'} e {'{loja}'} sao substituidos automaticamente em cada mensagem
-                    </div>
-                    <button onClick={() => setAba('modelos')}
-                      className="text-[12px] text-[var(--acc)] hover:underline flex items-center gap-1">
-                      <Edit2 className="w-3 h-3" /> Trocar modelo
-                    </button>
-                  </div>
-                ) : (
-                  <button onClick={() => setAba('modelos')}
-                    className="w-full py-3 text-[13px] text-[var(--acc)] border border-dashed border-[var(--acc-border)] rounded-lg hover:bg-[var(--acc-pale)] transition-colors">
-                    + Selecionar modelo de mensagem
-                  </button>
-                )}
-              </Card>
-
-              {/* Dicas por aba */}
-              <Card padding="sm">
-                <SectionTitle label="Dicas para esta campanha" icon={Sparkles} />
-                <div className="flex flex-col gap-2 text-[12px] text-[var(--ink-muted)]">
-                  {aba === 'aniversariantes' && <>
-                    <p>🎂 <strong>Melhor horario:</strong> envie pela manha, antes das 10h. A taxa de resposta e 3x maior.</p>
-                    <p>🎁 <strong>Ofereca algo real:</strong> desconto de 10-20% ou brinde gera muito mais retorno que uma mensagem so de parabens.</p>
-                    <p>📱 <strong>WhatsApp primeiro:</strong> se nao abrir, tente e-mail depois de 2 dias.</p>
-                    <p>âœ¨ <strong>Personalize:</strong> mencione a ultima peca que a pessoa comprou para criar conexao.</p>
-                  </>}
-                  {(aba === 'dormentes' || aba === 'reativacao') && <>
-                    <p>â° <strong>Timing importa:</strong> clientes de 45-90 dias tem 60% mais chance de voltar do que os de 180d+.</p>
-                    <p>👰 <strong>Incentivo funciona:</strong> ofereca um desconto real. "Sentimos sua falta" sem oferta tem baixa conversao.</p>
-                    <p>📅 <strong>Nao insista:</strong> maximo de 2 contatos por semana para nao ser bloqueado.</p>
-                    <p>🎏 <strong>Segmente:</strong> clientes que compraram muito valem uma oferta maior.</p>
-                  </>}
-                  {aba === 'vip' && <>
-                    <p>👑 <strong>Trate de forma unica:</strong> acesso exclusivo, horario VIP ou preview de colecao nova.</p>
-                    <p>📞 <strong>Ligue, nao so mensagem:</strong> clientes VIP valorizam o contato pessoal.</p>
-                    <p>🎁 <strong>Brinde surpresa:</strong> um mimo inesperado na proxima compra cria fidelidade duradoura.</p>
-                    <p>📊 <strong>Foque em LTV:</strong> manter um VIP ativo vale 10x mais do que conquistar um novo cliente.</p>
-                  </>}
-                </div>
-              </Card>
-
-            </div>
-          </div>
-        )}
+      {aba === 'visao' && <VisaoGeral ctx={ctx} versao={versao} />}
+      {aba === 'clientes' && <ClientesTab key={segmentoInicial ?? 'x'} ctx={ctx} segmentoInicial={segmentoInicial} />}
+      {aba === 'fila' && <FilaTab ctx={ctx} />}
+      {aba === 'config' && temConfig && <ConfigTab ctx={ctx} secao={configSub} onSecao={setConfigSub} />}
     </DashboardLayout>
   )
 }
