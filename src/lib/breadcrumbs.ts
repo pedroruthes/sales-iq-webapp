@@ -13,7 +13,7 @@ const SECAO = {
   crm: 'CRM',
   comparativos: 'Comparativos',
   config: 'Configurações',
-  admin: 'Administrativo',
+  admin: 'Administração',
   conta: 'Conta',
 } as const
 

@@ -80,10 +80,10 @@ export function DashboardLayout({
   }
 
   return (
-    <div className="flex flex-col h-screen bg-[var(--bg-page)] overflow-hidden">
-      <Topbar titulo={titulo} breadcrumb={crumbs} />
-      <div className="flex flex-1 overflow-hidden min-h-0">
-        <Sidebar />
+    <div className="flex h-screen bg-[var(--bg-page)] overflow-hidden">
+      <Sidebar />
+      <div className="flex flex-col flex-1 min-w-0 min-h-0">
+        <Topbar titulo={titulo} breadcrumb={crumbs} />
         <main className="flex-1 overflow-y-auto bg-[var(--bg-page)] min-w-0">
           {content}
         </main>

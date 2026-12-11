@@ -1,25 +1,16 @@
-import { useSession } from '@/lib/next-auth-react'
-import { useAuth } from '@/auth/AuthContext'
 import Link from '@/lib/Link'
 import {
-  BarChart3, ChevronDown, Bell, LogOut, User, ChevronRight, Sparkles, X,
-  BookOpen, Target, HelpCircle, Settings,
+  Bell, ChevronRight, Sparkles, X,
+  BookOpen, Target, HelpCircle, User, LogOut,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { useLicenca } from '@/hooks/useLicenca'
 import { cn } from '@/lib/utils'
-
-const PERFIL_LABEL: Record<string, string> = {
-  admin: 'Admin',
-  proprietario: 'Proprietário',
-  dono_grupo: 'Dono grupo',
-  supervisora: 'Supervisora',
-  gerente_loja: 'Ger. Loja',
-  vendedora: 'Vendedora',
-}
-
+import { EMAIL_SUPORTE } from '@/lib/contato'
+import { useAuth } from '@/auth/AuthContext'
+import { usePathname } from '@/lib/navigation'
 const TIPO_COLOR: Record<string, string> = {
   feature: 'bg-[var(--acc)] text-white',
   fix: 'bg-[var(--success)] text-white',
@@ -39,16 +30,15 @@ export function Topbar({ titulo, breadcrumb }: {
   titulo?: string
   breadcrumb?: { label: string; href?: string }[]
 }) {
-  const { data: session } = useSession()
-  const { logout } = useAuth()
-  const queryClient = useQueryClient()
-  const [menu, setMenu] = useState(false)
   const [notif, setNotif] = useState(false)
   const [aba, setAba] = useState<'alertas' | 'novidades'>('alertas')
   const { data: licenca } = useLicenca()
+  const { logout } = useAuth()
+  const queryClient = useQueryClient()
+  const pathname = usePathname()
+  const noPerfil = pathname === '/dashboard/perfil'
 
-  const handleLogout = async () => {
-    setMenu(false)
+  const sair = async () => {
     queryClient.clear()
     await logout()
     window.location.assign('/login')
@@ -79,18 +69,6 @@ export function Topbar({ titulo, breadcrumb }: {
     refetchOnWindowFocus: false,
   })
 
-  const perfil = (session?.user as { perfil?: string } | undefined)?.perfil ?? ''
-  const nomeCompleto = session?.user?.name ?? ''
-  const partesNome = nomeCompleto.trim().split(/\s+/).filter(Boolean)
-  const nomeCurto = partesNome.length <= 1
-    ? (partesNome[0] ?? '')
-    : `${partesNome[0]} ${partesNome[partesNome.length - 1]}`
-  const iniciais = (
-    partesNome.length <= 1
-      ? (partesNome[0]?.[0] ?? '?')
-      : `${partesNome[0][0]}${partesNome[partesNome.length - 1][0]}`
-  ).toUpperCase()
-
   const notifLicenca = (licenca?.status === 'aviso' || licenca?.status === 'bloqueada')
     ? [{ key: 'licenca', tipo: 'alerta', titulo: 'Licença', texto: licenca?.mensagem ?? 'Licença vencida', tempo: 'agora', prioridade: 0 }]
     : []
@@ -108,17 +86,6 @@ export function Topbar({ titulo, breadcrumb }: {
       className="bg-white/90 backdrop-blur-md border-b border-[var(--border)] flex items-center px-4 lg:px-6 gap-2.5 shrink-0 z-20"
       style={{ height: 'var(--topbar-h)' }}
     >
-      <Link href="/dashboard" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity shrink-0">
-        <div className="w-8 h-8 bg-[var(--acc)] rounded-[10px] flex items-center justify-center shadow-sm">
-          <BarChart3 className="w-4 h-4 text-white" />
-        </div>
-        <span className="text-[15px] font-semibold text-[var(--ink)] tracking-[-0.02em] leading-none hidden sm:inline">
-          SalesIQ
-        </span>
-      </Link>
-
-      <div className="w-px h-5 bg-[var(--border-md)] shrink-0" />
-
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
         {crumbs.length > 0 ? (
           crumbs.map((b, i) => {
@@ -160,21 +127,17 @@ export function Topbar({ titulo, breadcrumb }: {
           <Target className="w-5 h-5" />
         </Link>
         <a
-          href="mailto:suporte@cytheratech.com.br"
+          href={`mailto:${EMAIL_SUPORTE}`}
           className={cn(iconBtn, 'hidden sm:flex')}
           title="Ajuda / Suporte"
           aria-label="Ajuda"
         >
           <HelpCircle className="w-5 h-5" />
         </a>
-        <Link href="/dashboard/perfil" className={cn(iconBtn, 'hidden sm:flex')} title="Configurações" aria-label="Configurações">
-          <Settings className="w-5 h-5" />
-        </Link>
-
         <div className="relative">
           <button
             type="button"
-            onClick={() => { setNotif(!notif); setMenu(false) }}
+            onClick={() => setNotif(!notif)}
             aria-label="Notificações"
             className={cn(iconBtn, notif && 'bg-[var(--bg-subtle)] text-[var(--acc)]')}
           >
@@ -298,75 +261,26 @@ export function Topbar({ titulo, breadcrumb }: {
           )}
         </div>
 
-        <div className="w-px h-5 bg-[var(--border-md)] mx-1.5" />
+        <span aria-hidden className="w-px h-6 bg-[var(--border)] mx-1.5" />
 
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => { setMenu(!menu); setNotif(false) }}
-            className={cn(
-              'flex items-center gap-2.5 rounded-[12px] py-1 pl-1 pr-1.5 transition-colors max-w-[260px]',
-              'hover:bg-[var(--bg-subtle)]',
-              menu && 'bg-[var(--bg-subtle)]'
-            )}
-          >
-            <div className="w-8 h-8 rounded-full bg-[var(--acc)] flex items-center justify-center text-[11px] font-semibold text-white shrink-0">
-              {iniciais}
-            </div>
-            <div className="hidden md:flex flex-col items-start min-w-0 py-0.5">
-              <span className="text-[13px] font-medium text-[var(--ink)] truncate leading-snug max-w-[160px]" title={nomeCompleto}>
-                {nomeCurto}
-              </span>
-              <span className="text-[11px] text-[var(--ink-ghost)] truncate leading-normal max-w-[160px]">
-                {PERFIL_LABEL[perfil] ?? perfil}
-              </span>
-            </div>
-            <ChevronDown className={cn(
-              'w-3.5 h-3.5 text-[var(--ink-ghost)] shrink-0 transition-transform hidden md:block',
-              menu && 'rotate-180'
-            )} />
-          </button>
-
-          {menu && (
-            <>
-              <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
-              <div className="absolute right-0 top-full mt-2 w-64 bg-[var(--surface)] border border-[var(--border)] rounded-2xl py-1.5 shadow-[var(--shadow-card2)] z-20 overflow-hidden">
-                <div className="px-4 py-3.5 border-b border-[var(--border)] flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[var(--acc)] flex items-center justify-center text-[13px] font-semibold text-white shrink-0">
-                    {iniciais}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-[var(--ink)] truncate leading-snug">
-                      {nomeCompleto}
-                    </div>
-                    <div className="text-[12px] text-[var(--ink-ghost)] truncate leading-snug mt-0.5">
-                      {session?.user?.email}
-                    </div>
-                    <div className="text-[11px] text-[var(--acc)] font-medium mt-1 leading-normal">
-                      {PERFIL_LABEL[perfil] ?? perfil}
-                    </div>
-                  </div>
-                </div>
-                <div className="py-1">
-                  <Link
-                    href="/dashboard/perfil"
-                    onClick={() => setMenu(false)}
-                    className="flex items-center gap-2.5 w-full px-4 py-2.5 text-[13px] text-[var(--ink-muted)] hover:bg-[var(--bg-page)] hover:text-[var(--acc)] transition-colors leading-snug"
-                  >
-                    <User className="w-4 h-4" /> Meu perfil
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => { void handleLogout() }}
-                    className="flex items-center gap-2.5 w-full px-4 py-2.5 text-[13px] text-[var(--danger)] hover:bg-[var(--danger-bg)] transition-colors leading-snug"
-                  >
-                    <LogOut className="w-4 h-4" /> Sair
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
+        <Link
+          href="/dashboard/perfil"
+          className={cn(iconBtn, noPerfil && 'bg-[var(--acc-pale)] text-[var(--acc)]')}
+          title="Meu perfil"
+          aria-label="Meu perfil"
+          aria-current={noPerfil ? 'page' : undefined}
+        >
+          <User className="w-5 h-5" />
+        </Link>
+        <button
+          type="button"
+          onClick={() => { void sair() }}
+          title="Sair do sistema"
+          aria-label="Sair do sistema"
+          className="relative w-10 h-10 rounded-[11px] flex items-center justify-center text-[var(--danger)] hover:bg-[var(--danger-bg)] transition-colors"
+        >
+          <LogOut className="w-5 h-5" />
+        </button>
       </div>
     </header>
   )

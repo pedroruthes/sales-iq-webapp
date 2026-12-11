@@ -264,21 +264,15 @@ export default function AdminPage() {
     setSaving(false)
   }
 
-  const resetarSenha = async (u: AdminUsuario, novaSenha: string) => {
+  const resetarSenha = async (u: AdminUsuario) => {
     try {
-      const tenants = u.ID_TENANTS?.length
-        ? u.ID_TENANTS
-        : u.ID_TENANT != null
-          ? [u.ID_TENANT]
-          : [null]
-      for (const tid of tenants) {
-        await axios.post('/api/admin/reset-senha', {
-          id: (tid != null && u.membershipIds?.[tid]) ? u.membershipIds[tid] : u.ID,
-          novaSenha,
-          idTenant: tid,
-        })
-      }
-      showToast('Senha alterada!')
+      // Uma única chamada: a nova senha vale para todos os grupos do e-mail e é enviada uma só vez
+      const tid = u.ID_TENANTS?.length ? u.ID_TENANTS[0] : u.ID_TENANT != null ? u.ID_TENANT : null
+      await axios.post('/api/admin/reset-senha', {
+        id: (tid != null && u.membershipIds?.[tid]) ? u.membershipIds[tid] : u.ID,
+        idTenant: tid,
+      })
+      showToast(`Nova senha enviada para ${u.EMAIL}`)
     } catch (e: unknown) {
       const err = e as { response?: { data?: { error?: string } } }
       showToast('Erro: ' + (err?.response?.data?.error ?? 'falha ao resetar'), 'err')

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Check, Edit2, Eye, EyeOff, Key, Plus, Search, ToggleLeft, ToggleRight, Users,
+  Check, Edit2, Key, Plus, Search, ToggleLeft, ToggleRight, Users,
 } from 'lucide-react'
 import { Button, Card } from '@/components/ui'
 import { Spinner } from '@/components/ui/Loading'
@@ -21,7 +21,7 @@ interface UsuariosTabProps {
   onNovo: () => void
   onEdit: (u: AdminUsuario) => void
   onToggle: (u: AdminUsuario) => void
-  onResetSenha: (u: AdminUsuario, novaSenha: string) => Promise<void>
+  onResetSenha: (u: AdminUsuario) => Promise<void>
 }
 
 export function UsuariosTab({
@@ -32,8 +32,7 @@ export function UsuariosTab({
   const [filtroStatus, setFiltroStatus] = useState<'todos' | 'ativo' | 'inativo'>('todos')
   const [pagina, setPagina] = useState(1)
   const [resetKey, setResetKey] = useState<string | null>(null)
-  const [novaSenha, setNovaSenha] = useState('')
-  const [mostrarSenha, setMostrarSenha] = useState(false)
+
   const [resetting, setResetting] = useState(false)
 
   const filtrados = useMemo(() => {
@@ -68,13 +67,11 @@ export function UsuariosTab({
   const paginaAtual = pageItems(filtrados, pagina)
 
   const handleReset = async (u: AdminUsuario) => {
-    if (!novaSenha.trim() || resetting) return
+    if (resetting) return
     setResetting(true)
     try {
-      await onResetSenha(u, novaSenha)
+      await onResetSenha(u)
       setResetKey(null)
-      setNovaSenha('')
-      setMostrarSenha(false)
     } finally {
       setResetting(false)
     }
@@ -226,12 +223,10 @@ export function UsuariosTab({
                             {
                               id: 'reset',
                               label: 'Resetar senha',
-                              description: 'Definir uma nova senha de acesso',
+                              description: 'Enviar uma nova senha aleatória por e-mail',
                               icon: <Key className="w-4 h-4" />,
                               onClick: () => {
                                 setResetKey(rowKey)
-                                setNovaSenha('')
-                                setMostrarSenha(false)
                               },
                               tone: 'warn',
                             },
@@ -267,48 +262,33 @@ export function UsuariosTab({
         </>
       )}
 
-      {resetKey && (
-        <Card className="!p-4">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="text-[13px] text-[var(--ink-muted)]">
-              Definir nova senha para o usuário selecionado
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="relative">
-                <input
-                  type={mostrarSenha ? 'text' : 'password'}
-                  value={novaSenha}
-                  onChange={(e) => setNovaSenha(e.target.value)}
-                  placeholder="Nova senha (mín. 6)"
-                  className="input-base !w-52 !pr-9"
-                  autoFocus
-                />
-                <button
-                  type="button"
-                  onClick={() => setMostrarSenha((v) => !v)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-ghost)]"
-                >
-                  {mostrarSenha ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                </button>
+      {resetKey && (() => {
+        const alvo = usuarios.find((x) => `${x.ID_TENANT ?? 'admin'}-${x.ID}` === resetKey)
+        return (
+          <Card className="!p-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="text-[13px] text-[var(--ink-muted)] min-w-0">
+                Gerar uma nova senha aleatória e enviá-la por e-mail para{' '}
+                <strong className="text-[var(--ink)] break-all">{alvo?.EMAIL ?? 'o usuário selecionado'}</strong>?
+                A senha atual deixará de funcionar.
               </div>
-              <Button
-                variant="primary"
-                size="md"
-                disabled={resetting || novaSenha.trim().length < 6}
-                onClick={() => {
-                  const u = filtrados.find((x) => `${x.ID_TENANT ?? 'admin'}-${x.ID}` === resetKey)
-                  if (u) void handleReset(u)
-                }}
-              >
-                <Check className="w-4 h-4" /> Confirmar
-              </Button>
-              <Button variant="secondary" size="md" onClick={() => setResetKey(null)}>
-                Cancelar
-              </Button>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="primary"
+                  size="md"
+                  disabled={resetting || !alvo}
+                  loading={resetting}
+                  onClick={() => { if (alvo) void handleReset(alvo) }}
+                >
+                  <Check className="w-4 h-4" /> Enviar nova senha
+                </Button>
+                <Button variant="secondary" size="md" onClick={() => setResetKey(null)} disabled={resetting}>
+                  Cancelar
+                </Button>
+              </div>
             </div>
-          </div>
-        </Card>
-      )}
-    </>
+          </Card>
+        )
+      })()}    </>
   )
 }
