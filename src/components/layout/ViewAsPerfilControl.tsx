@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check, Search, VenetianMask, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { useAuth } from '@/auth/AuthContext'
 import { useViewAsPerfil, type ViewAsUser } from '@/auth/ViewAsPerfilContext'
 import { perfilLabel, type AdminUsuario } from '@/types/admin'
 import { cn, upperNome } from '@/lib/utils'
+import { useEscopoFilial } from './EscopoSelector'
 
 const iconBtn =
   'relative w-10 h-10 rounded-[11px] flex items-center justify-center transition-colors'
@@ -36,10 +38,12 @@ function toViewAs(u: AdminUsuario): ViewAsUser {
   }
 }
 
-/** Ícone "ver como usuário" — só administrador real. */
+/** Ícone "ver como usuário" — só administrador real. Impersona APIs + UI. */
 export function ViewAsPerfilControl() {
   const { podeViewAs, isViewingAs, viewAsUser, setViewAsUser, limparViewAs } = useViewAsPerfil()
   const { user } = useAuth()
+  const { setEscopo } = useEscopoFilial()
+  const queryClient = useQueryClient()
   const [aberto, setAberto] = useState(false)
   const [busca, setBusca] = useState('')
   const [lista, setLista] = useState<AdminUsuario[]>([])
@@ -74,16 +78,23 @@ export function ViewAsPerfilControl() {
 
   if (!podeViewAs) return null
 
-  const escolher = (u: AdminUsuario | null) => {
-    setViewAsUser(u ? toViewAs(u) : null)
-    setAberto(false)
-    setBusca('')
-    if (u) {
+  const aplicar = (next: ViewAsUser | null) => {
+    setViewAsUser(next)
+    queryClient.clear()
+    if (next) {
+      const filial = next.codigoFilialPadrao || next.filiaisAcesso[0] || ''
+      if (filial) setEscopo(filial)
       const path = window.location.pathname
       if (path.startsWith('/dashboard/admin') || path === '/dashboard/indicadores') {
         navigate('/dashboard')
       }
     }
+  }
+
+  const escolher = (u: AdminUsuario | null) => {
+    aplicar(u ? toViewAs(u) : null)
+    setAberto(false)
+    setBusca('')
   }
 
   return (
@@ -95,7 +106,7 @@ export function ViewAsPerfilControl() {
         aria-expanded={aberto}
         title={isViewingAs && viewAsUser
           ? `Vendo como ${viewAsUser.nome} — clique para trocar`
-          : 'Ver a interface como outro usuário'}
+          : 'Ver o sistema como outro usuário'}
         aria-label="Ver como outro usuário"
         className={cn(
           iconBtn,
@@ -120,7 +131,7 @@ export function ViewAsPerfilControl() {
             <div className="px-3.5 py-2.5 border-b border-[var(--border)]">
               <div className="text-[13px] font-semibold text-[var(--ink)]">Ver como usuário</div>
               <p className="text-[11px] text-[var(--ink-ghost)] mt-0.5 leading-snug">
-                Menus e escopo na tela seguem o usuário. Sua sessão de admin continua ativa.
+                Menus, dados e permissões como se você estivesse logado nesta conta.
               </p>
               <div className="relative mt-2.5">
                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-ghost)]" />
@@ -205,7 +216,11 @@ export function ViewAsPerfilControl() {
               <div className="border-t border-[var(--border)] px-3 py-2">
                 <button
                   type="button"
-                  onClick={() => { limparViewAs(); setAberto(false) }}
+                  onClick={() => {
+                    limparViewAs()
+                    queryClient.clear()
+                    setAberto(false)
+                  }}
                   className="w-full h-8 inline-flex items-center justify-center gap-1.5 rounded-lg text-[12px] font-medium text-[var(--acc)] hover:bg-[var(--acc-pale)] transition-colors"
                 >
                   <X className="w-3.5 h-3.5" /> Sair da visualização

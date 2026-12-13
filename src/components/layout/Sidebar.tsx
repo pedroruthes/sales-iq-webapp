@@ -4,13 +4,14 @@ import { useSession } from '@/lib/next-auth-react'
 import { useEffect, useMemo, useState } from 'react'
 import {
   LayoutDashboard, TrendingUp, Trophy, ArrowLeftRight, Sparkles,
-  ChevronDown, BarChart3, Heart, Shield, Settings, ChevronsLeft, ChevronsRight,
+  ChevronDown, Heart, Shield, Settings, ChevronsLeft, ChevronsRight,
   type LucideIcon,
 } from 'lucide-react'
 import { SidebarUser } from './SidebarUser'
 import { EscopoSelector } from './EscopoSelector'
 import { cn } from '@/lib/utils'
 import type { Perfil } from '@/lib/acesso'
+import logoImg from '@/assets/logo.png'
 
 const TODOS  = ['admin','proprietario','dono_grupo','gerente_grupo','analista','supervisora','gerente_loja','vendedora'] as Perfil[]
 const SEM_VEND = ['admin','proprietario','dono_grupo','gerente_grupo','analista','supervisora','gerente_loja'] as Perfil[]
@@ -208,9 +209,11 @@ export function Sidebar() {
           title="SalesIQ"
           className="flex items-center gap-3.5 hover:opacity-80 transition-opacity min-w-0"
         >
-          <div className="w-9 h-9 bg-[var(--acc)] rounded-[11px] flex items-center justify-center shadow-sm shrink-0">
-            <BarChart3 className="w-[18px] h-[18px] text-white" />
-          </div>
+          <img
+            src={logoImg}
+            alt="SalesIQ"
+            className="w-9 h-9 rounded-[11px] object-cover shadow-sm shrink-0"
+          />
           {!recolhido && (
             <div className="flex flex-col min-w-0">
               <span className="text-[16px] font-semibold text-[var(--ink)] tracking-[-0.02em] leading-tight truncate">

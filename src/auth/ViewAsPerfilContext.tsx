@@ -23,7 +23,7 @@ export type ViewAsUser = {
   codigoFilialPadrao: string | null
   codigoVendedor: string | null
   filiaisAcesso: string[]
-  /** true = usa o escopo de lojas do admin (acesso total do usuário alvo) */
+  /** true = acesso a todas as lojas do tenant (backend resolve) */
   herdarFiliaisAdmin: boolean
 }
 
@@ -32,7 +32,7 @@ function lerStorage(): ViewAsUser | null {
     const raw = sessionStorage.getItem(STORAGE_KEY)
     if (!raw) return null
     const v = JSON.parse(raw) as ViewAsUser
-    if (!v?.id || !v?.perfil) return null
+    if (!v?.id || !v?.perfil || !v?.email) return null
     return {
       ...v,
       filiaisAcesso: Array.isArray(v.filiaisAcesso) ? v.filiaisAcesso : [],
@@ -82,7 +82,7 @@ export function ViewAsPerfilProvider({ children }: { children: ReactNode }) {
 
   const setViewAsUser = useCallback((next: ViewAsUser | null) => {
     if (!podeViewAs) return
-    const valor = next && next.perfil !== 'admin' ? next : null
+    const valor = next && next.perfil !== 'admin' && next.email ? next : null
     setViewAsState(valor)
     try {
       if (valor) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(valor))
@@ -102,9 +102,7 @@ export function ViewAsPerfilProvider({ children }: { children: ReactNode }) {
 
   const userEfetivo = useMemo((): Partial<SessionUser> | null => {
     if (!isViewingAs || !viewAsUser || !user) return null
-    const filiais = viewAsUser.herdarFiliaisAdmin
-      ? (user.filiaisAcesso ?? [])
-      : viewAsUser.filiaisAcesso
+    // filiais: lista do usuário (se vazia / herdar, o /api/filiais com header resolve)
     return {
       id: viewAsUser.id,
       name: viewAsUser.nome,
@@ -114,7 +112,7 @@ export function ViewAsPerfilProvider({ children }: { children: ReactNode }) {
       idTenants: viewAsUser.idTenants,
       codigoFilialPadrao: viewAsUser.codigoFilialPadrao,
       codigoVendedor: viewAsUser.codigoVendedor,
-      filiaisAcesso: filiais,
+      filiaisAcesso: viewAsUser.filiaisAcesso,
     }
   }, [isViewingAs, viewAsUser, user])
 

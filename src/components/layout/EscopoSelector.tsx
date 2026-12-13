@@ -72,14 +72,15 @@ export function EscopoSelector({ compact = false }: { compact?: boolean }) {
   const [busca, setBusca] = useState('')
   const raiz = useRef<HTMLDivElement>(null)
 
-  // Quem tem mais de uma loja no JWT (ou admin) pode escolher escopo
+  const lista = filiais ?? []
+
+  // Quem tem mais de uma loja (JWT, lista da API ou perfil) pode escolher escopo
   const podeEscolher =
     user.isAdmin ||
     user.filiais.length > 1 ||
+    lista.length > 1 ||
     user.isProprietario ||
     user.isSupervisora
-
-  const lista = filiais ?? []
 
   const grupos = useMemo(() => {
     const map = new Map<number, { id: number; nome: string; filiais: typeof lista }>()

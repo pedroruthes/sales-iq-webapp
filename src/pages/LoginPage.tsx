@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react'
 import { useRouter } from '@/lib/navigation'
 import { useAuth } from '@/auth/AuthContext'
 import {
-  BarChart3, Mail, Lock, Eye, EyeOff, ArrowRight, ShieldCheck,
+  Mail, Lock, Eye, EyeOff, ArrowRight, ShieldCheck,
   TrendingUp, Users, Target, Sparkles, Send, MailCheck,
 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { api } from '@/api/client'
 import { EMAIL_SUPORTE } from '@/lib/contato'
+import logoImg from '@/assets/logo.png'
 import linxPosLogo from '@/assets/linx-pos.png'
 import linxMicrovixLogo from '@/assets/linx-microvix.png'
 
@@ -112,9 +113,11 @@ export default function LoginPage() {
           <div className="w-full max-w-[440px] my-auto flex flex-col items-start text-left">
             {/* Brand */}
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-[14px] bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center">
-                <BarChart3 className="w-5 h-5 text-white" />
-              </div>
+              <img
+                src={logoImg}
+                alt="SalesIQ"
+                className="w-11 h-11 rounded-[14px] object-cover shadow-sm border border-white/20"
+              />
               <div>
                 <div className="text-[20px] font-semibold tracking-[-0.03em] leading-tight">SalesIQ</div>
                 <div className="text-[12px] text-white/65">by CytheraTech</div>
@@ -193,9 +196,11 @@ export default function LoginPage() {
         <div className="relative w-full max-w-[400px] sm:max-w-[420px] flex flex-col gap-4">
           {/* Brand mobile */}
           <div className="lg:hidden flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-[12px] bg-[var(--acc)] flex items-center justify-center shadow-sm">
-              <BarChart3 className="w-5 h-5 text-white" />
-            </div>
+            <img
+              src={logoImg}
+              alt="SalesIQ"
+              className="w-10 h-10 rounded-[12px] object-cover shadow-sm"
+            />
             <div>
               <div className="text-[18px] font-semibold text-[var(--ink)] tracking-[-0.02em] leading-tight">
                 SalesIQ
