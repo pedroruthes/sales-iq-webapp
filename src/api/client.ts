@@ -47,7 +47,9 @@ function attachAuthHeaders(config: InternalAxiosRequestConfig): InternalAxiosReq
   return config
 }
 
-const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+const baseURL =
+  import.meta.env.VITE_API_URL
+  || (import.meta.env.PROD ? 'https://api.salesiq.app.br' : 'http://localhost:3001')
 
 export const api = axios.create({
   baseURL,

@@ -7,6 +7,7 @@ import { RedirectIfAuth, RequireAuth } from '@/auth/RequireAuth'
 import { AppShell } from '@/components/layout/AppShell'
 import { PageSkeleton } from '@/components/ui'
 import LoginPage from '@/pages/LoginPage'
+import RedefinirSenhaPage from '@/pages/RedefinirSenhaPage'
 
 const DashboardHome = lazy(() => import('@/pages/dashboard/DashboardHome'))
 const VendasPage = lazy(() => import('@/pages/dashboard/VendasPage'))
@@ -79,6 +80,7 @@ export default function App() {
                 </RedirectIfAuth>
               }
             />
+            <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
             <Route
               element={
                 <RequireAuth>

@@ -315,7 +315,7 @@ export default function LoginPage() {
               <button type="submit" form="form-recuperar" className="btn-primary" disabled={recEnviando}>
                 {recEnviando
                   ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  : <><Send className="w-4 h-4" /><span>Enviar nova senha</span></>}
+                  : <><Send className="w-4 h-4" /><span>Enviar link</span></>}
               </button>
             </>
           )
@@ -329,8 +329,8 @@ export default function LoginPage() {
             <div>
               <p className="text-[15px] font-medium text-[var(--ink)] tracking-[-0.01em]">E-mail enviado</p>
               <p className="text-[13px] text-[var(--ink-faint)] mt-1.5 leading-relaxed">
-                Enviamos uma nova senha para <strong className="text-[var(--ink)]">{recEmail.trim().toLowerCase()}</strong>.
-                A senha anterior deixou de valer — use a que chegou no e-mail para entrar.
+                Se existir uma conta em <strong className="text-[var(--ink)]">{recEmail.trim().toLowerCase()}</strong>,
+                enviamos um link para você escolher uma nova senha. Sua senha atual continua valendo até você redefinir.
               </p>
               <p className="text-[12px] text-[var(--ink-ghost)] mt-3 leading-relaxed">
                 Não chegou? Confira a caixa de spam ou fale com {EMAIL_SUPORTE}.
@@ -340,7 +340,7 @@ export default function LoginPage() {
         ) : (
           <form id="form-recuperar" onSubmit={onRecuperar} className="flex flex-col gap-3.5">
             <p className="text-[13px] text-[var(--ink-faint)] leading-relaxed">
-              Informe o e-mail da sua conta. Enviaremos uma nova senha gerada automaticamente para esse endereço.
+              Informe o e-mail da sua conta. Enviaremos um link para você escolher uma nova senha.
             </p>
             <div>
               <label className="block text-[13px] font-medium text-[var(--ink-soft)] mb-1.5">E-mail</label>

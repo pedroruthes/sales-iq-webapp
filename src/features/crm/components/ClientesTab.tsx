@@ -10,7 +10,7 @@ import {
 } from '@/features/clientes/components/DiasSemCompraFilter'
 import type { ClienteCrm, CrmCtx } from '../types'
 import {
-  aplicarModelo, linkWhatsapp, MESES, telefoneFormatado,
+  aplicarModelo, linkWhatsapp, telefoneFormatado,
 } from '../lib/crmUi'
 import { Avatar, inputCompacto, selectCompacto, SELECT_ARROW_BG, ResultadoBadge, Vazio } from './CrmWidgets'
 import { ClienteModal } from './ClienteModal'
@@ -20,15 +20,6 @@ type Segmento = 'aniversariantes' | 'inativos'
 type Periodo = 'hoje' | 'amanha' | 'semana' | 'mes' | 'proximo_mes' | 'mes_especifico'
 type FiltroContato = 'todos' | 'pendentes' | 'contatados'
 type Ordem = 'padrao' | 'gasto_desc' | 'dias_asc' | 'dias_desc' | 'nome'
-
-const PERIODOS: { id: Periodo; label: string }[] = [
-  { id: 'hoje', label: 'Hoje' },
-  { id: 'amanha', label: 'Amanhã' },
-  { id: 'semana', label: 'Próximos 7 dias' },
-  { id: 'mes', label: 'Este mês' },
-  { id: 'proximo_mes', label: 'Próximo mês' },
-  { id: 'mes_especifico', label: 'Escolher mês' },
-]
 
 const ORDENS: Record<Segmento, { id: Ordem; label: string }[]> = {
   aniversariantes: [
@@ -70,8 +61,8 @@ function Tag({ children, className }: { children: React.ReactNode; className?: s
 
 export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoInicial?: string }) {
   const [segmento, setSegmento] = useState<Segmento>(segmentoInicial === 'inativos' ? 'inativos' : 'aniversariantes')
-  const [periodo, setPeriodo] = useState<Periodo>('mes')
-  const [mes, setMes] = useState(new Date().getMonth() + 1)
+  const periodo: Periodo = 'mes'
+  const mes = new Date().getMonth() + 1
   const [dias, setDias] = useState<DiasRange>(() => rangeDoPadrao(ctx.config.diasInativoPadrao))
   const [busca, setBusca] = useState('')
   const [contato, setContato] = useState<FiltroContato>('todos')
@@ -247,30 +238,7 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            {segmento === 'aniversariantes' ? (
-              <>
-                <select
-                  value={periodo}
-                  onChange={(e) => setPeriodo(e.target.value as Periodo)}
-                  className={cn(selectCompacto, '!w-auto min-w-[160px]')}
-                  style={{ backgroundImage: SELECT_ARROW_BG }}
-                  aria-label="Período do aniversário"
-                >
-                  {PERIODOS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                </select>
-                {periodo === 'mes_especifico' && (
-                  <select
-                    value={mes}
-                    onChange={(e) => setMes(Number(e.target.value))}
-                    className={cn(selectCompacto, '!w-auto min-w-[120px]')}
-                    style={{ backgroundImage: SELECT_ARROW_BG }}
-                    aria-label="Mês"
-                  >
-                    {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-                  </select>
-                )}
-              </>
-            ) : (
+            {segmento === 'inativos' && (
               <DiasSemCompraFilter value={dias} onChange={setDias} compact />
             )}
             <select
