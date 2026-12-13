@@ -126,7 +126,7 @@ export function MetaContatoRetorno({
 
       {carregando ? (
         <div className="text-center py-6 text-[13px] text-[var(--ink-ghost)]">Carregando…</div>
-      ) : lojas.length === 0 && vendedores.length === 0 ? (
+      ) : !dados || (lojas.length === 0 && vendedores.length === 0) ? (
         <div className="text-center py-8 flex flex-col items-center gap-3">
           <p className="text-[13px] text-[var(--ink-ghost)] max-w-md">
             Ainda não há metas de CRM para exibir. Cadastre para acompanhar o progresso.
