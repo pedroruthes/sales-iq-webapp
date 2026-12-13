@@ -22,6 +22,7 @@ export function useCurrentUser() {
   )
 
   const ready = status !== 'loading'
+  const viewUser = viewAs?.viewAsUser
 
   return {
     status,
@@ -32,6 +33,7 @@ export function useCurrentUser() {
     perfil,
     perfilReal,
     isViewingAs:    Boolean(viewAs?.isViewingAs),
+    viewAsNome:     viewUser?.nome ?? null,
     idTenant:       (session?.user as { idTenant?: number } | undefined)?.idTenant,
     filiais,
     filialPadrao:   (session?.user as { codigoFilialPadrao?: string } | undefined)?.codigoFilialPadrao,

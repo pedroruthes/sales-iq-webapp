@@ -24,10 +24,10 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
   const queryClient = useQueryClient()
   const [aberto, setAberto] = useState(false)
 
-  // Identidade real no card; perfil efetivo só afeta menus
+  // Identidade real no card; visão de outro usuário só aparece como aviso
   const perfil = (user?.perfil ?? (session?.user as { perfilReal?: string } | undefined)?.perfilReal ?? '') as string
-  const perfilVisao = viewAs?.isViewingAs ? viewAs.viewAsPerfil : null
-  const nomeCompleto = session?.user?.name ?? ''
+  const viewUser = viewAs?.isViewingAs ? viewAs.viewAsUser : null
+  const nomeCompleto = user?.name ?? session?.user?.name ?? ''
   const partesNome = nomeCompleto.trim().split(/\s+/).filter(Boolean)
   const nomeCurto = partesNome.length <= 1
     ? (partesNome[0] ?? '')
@@ -63,15 +63,15 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
               <div className="text-[13px] font-semibold text-[var(--ink)] truncate leading-snug" title={nomeCompleto}>
                 {nomeCompleto}
               </div>
-              <div className="text-[12px] text-[var(--ink-ghost)] truncate leading-snug mt-0.5" title={session?.user?.email ?? ''}>
-                {session?.user?.email}
+              <div className="text-[12px] text-[var(--ink-ghost)] truncate leading-snug mt-0.5" title={user?.email ?? ''}>
+                {user?.email}
               </div>
               <div className="text-[11px] text-[var(--acc)] font-medium mt-1 leading-normal">
                 {PERFIL_LABEL[perfil] ?? perfil}
               </div>
-              {perfilVisao && (
-                <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mt-2">
-                  Visualizando menus como {PERFIL_LABEL[perfilVisao] ?? perfilVisao}
+              {viewUser && (
+                <div className="text-[11px] text-[var(--acc)] bg-[var(--acc-pale)] border border-[var(--acc-border)] rounded-lg px-2 py-1 mt-2">
+                  Vendo como {viewUser.nome} · {PERFIL_LABEL[viewUser.perfil] ?? viewUser.perfil}
                 </div>
               )}
             </div>
@@ -122,10 +122,10 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
               </span>
               <span className={cn(
                 'text-[11px] truncate leading-normal',
-                perfilVisao ? 'text-amber-800' : 'text-[var(--ink-ghost)]'
+                viewUser ? 'text-[var(--acc)]' : 'text-[var(--ink-ghost)]'
               )}>
-                {perfilVisao
-                  ? `Vendo: ${PERFIL_LABEL[perfilVisao] ?? perfilVisao}`
+                {viewUser
+                  ? `Vendo: ${viewUser.nome.split(/\s+/)[0]}`
                   : (PERFIL_LABEL[perfil] ?? perfil)}
               </span>
             </div>

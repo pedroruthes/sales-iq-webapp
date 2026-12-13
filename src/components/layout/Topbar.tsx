@@ -89,7 +89,7 @@ export function Topbar({ titulo, breadcrumb }: {
     <header
       className={cn(
         'bg-white/90 backdrop-blur-md border-b flex items-center px-4 lg:px-6 gap-2.5 shrink-0 z-20',
-        isViewingAs ? 'border-amber-300' : 'border-[var(--border)]'
+        isViewingAs ? 'border-[var(--acc-border)]' : 'border-[var(--border)]'
       )}
       style={{ height: 'var(--topbar-h)' }}
     >

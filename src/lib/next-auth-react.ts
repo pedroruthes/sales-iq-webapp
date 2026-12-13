@@ -4,10 +4,11 @@ import { useViewAsPerfilOptional } from '@/auth/ViewAsPerfilContext'
 import { api, setStoredToken } from '@/api/client'
 import type { ReactNode } from 'react'
 
-/** Compat next-auth/react useSession — aplica perfil de visualização do admin na UI */
+/** Compat next-auth/react useSession — aplica usuário de visualização do admin na UI */
 export function useSession() {
   const { user, loading } = useAuth()
   const viewAs = useViewAsPerfilOptional()
+  const overlay = viewAs?.userEfetivo
   const perfilEfetivo = viewAs?.perfilEfetivo
 
   return useMemo(
@@ -16,9 +17,9 @@ export function useSession() {
         ? {
             user: {
               ...user,
-              name: user.name,
-              email: user.email,
-              // Menus/permisões da UI usam o perfil efetivo (view-as)
+              ...(overlay ?? {}),
+              name: overlay?.name ?? user.name,
+              email: overlay?.email ?? user.email,
               perfil: (perfilEfetivo ?? user.perfil) as typeof user.perfil,
               perfilReal: user.perfil,
             },
@@ -29,7 +30,7 @@ export function useSession() {
         | 'authenticated'
         | 'unauthenticated',
     }),
-    [user, loading, perfilEfetivo]
+    [user, loading, overlay, perfilEfetivo]
   )
 }
 
@@ -64,8 +65,6 @@ export async function signOut(opts?: { callbackUrl?: string; redirect?: boolean 
     /* ignore */
   }
   setStoredToken(null)
-  // Full navigation ensures AuthContext remounts with user=null
-  // (SPA navigate alone leaves in-memory user and RedirectIfAuth bounces back)
   window.location.assign(opts?.callbackUrl || '/login')
 }
 
