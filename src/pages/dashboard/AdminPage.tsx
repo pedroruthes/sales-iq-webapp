@@ -268,14 +268,23 @@ export default function AdminPage() {
     try {
       // Uma única chamada: a nova senha vale para todos os grupos do e-mail e é enviada uma só vez
       const tid = u.ID_TENANTS?.length ? u.ID_TENANTS[0] : u.ID_TENANT != null ? u.ID_TENANT : null
-      await axios.post('/api/admin/reset-senha', {
-        id: (tid != null && u.membershipIds?.[tid]) ? u.membershipIds[tid] : u.ID,
-        idTenant: tid,
-      })
-      showToast(`Nova senha enviada para ${u.EMAIL}`)
+      const { data } = await axios.post<{ ok?: boolean; enviado?: boolean; email?: string }>(
+        '/api/admin/reset-senha',
+        {
+          id: (tid != null && u.membershipIds?.[tid]) ? u.membershipIds[tid] : u.ID,
+          idTenant: tid,
+        }
+      )
+      if (!data?.ok || !data?.enviado) {
+        showToast('Erro: o e-mail não foi enviado', 'err')
+        throw new Error('e-mail não enviado')
+      }
+      showToast(`Nova senha enviada para ${data.email || u.EMAIL}`)
     } catch (e: unknown) {
-      const err = e as { response?: { data?: { error?: string } } }
-      showToast('Erro: ' + (err?.response?.data?.error ?? 'falha ao resetar'), 'err')
+      const err = e as { response?: { data?: { error?: string } }; message?: string }
+      if (err?.message !== 'e-mail não enviado') {
+        showToast('Erro: ' + (err?.response?.data?.error ?? 'falha ao resetar'), 'err')
+      }
       throw e
     }
   }

@@ -48,7 +48,14 @@ export default function LoginPage() {
     setRecErro('')
     setRecEnviando(true)
     try {
-      await api.post('/api/auth/forgot-password', { email: recEmail.trim().toLowerCase() })
+      const { data } = await api.post<{ ok?: boolean; enviado?: boolean; message?: string }>(
+        '/api/auth/forgot-password',
+        { email: recEmail.trim().toLowerCase() }
+      )
+      if (!data?.enviado) {
+        setRecErro(data?.message || 'Não foi possível enviar o e-mail. Tente novamente.')
+        return
+      }
       setRecEnviado(true)
     } catch (err) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
@@ -320,13 +327,13 @@ export default function LoginPage() {
               <MailCheck className="w-5 h-5 text-[var(--success)]" />
             </div>
             <div>
-              <p className="text-[15px] font-medium text-[var(--ink)] tracking-[-0.01em]">Verifique seu e-mail</p>
+              <p className="text-[15px] font-medium text-[var(--ink)] tracking-[-0.01em]">E-mail enviado</p>
               <p className="text-[13px] text-[var(--ink-faint)] mt-1.5 leading-relaxed">
-                Se <strong className="text-[var(--ink)]">{recEmail.trim().toLowerCase()}</strong> estiver cadastrado,
-                você receberá, em instantes, uma nova senha de acesso. A senha anterior deixará de valer.
+                Enviamos uma nova senha para <strong className="text-[var(--ink)]">{recEmail.trim().toLowerCase()}</strong>.
+                A senha anterior deixou de valer — use a que chegou no e-mail para entrar.
               </p>
               <p className="text-[12px] text-[var(--ink-ghost)] mt-3 leading-relaxed">
-                Não chegou? Confira a caixa de spam ou fale com {EMAIL_SUPORTE}. Depois de entrar, guarde a senha em local seguro.
+                Não chegou? Confira a caixa de spam ou fale com {EMAIL_SUPORTE}.
               </p>
             </div>
           </div>

@@ -145,9 +145,13 @@ export default function PerfilPage() {
     setErroSenha('')
     setEnviandoSenha(true)
     try {
-      await axios.patch('/api/perfil')
+      const { data } = await axios.patch<{ ok?: boolean; enviado?: boolean; email?: string }>('/api/perfil')
+      if (!data?.ok || !data?.enviado) {
+        setErroSenha('Não foi possível enviar o e-mail. Tente novamente.')
+        return
+      }
       setModalSenha(false)
-      setOkSenha(`Nova senha enviada para ${user.email}`)
+      setOkSenha(`Nova senha enviada para ${data.email || user.email}`)
       setTimeout(() => setOkSenha(''), 6000)
     } catch (e) {
       setErroSenha(erroDe(e, 'Erro ao enviar a nova senha'))
