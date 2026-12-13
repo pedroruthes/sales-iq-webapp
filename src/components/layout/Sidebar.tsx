@@ -212,7 +212,7 @@ export function Sidebar() {
           <img
             src={logoImg}
             alt="SalesIQ"
-            className="w-9 h-9 rounded-[11px] object-cover shadow-sm shrink-0"
+            className="w-7 h-7 rounded-[9px] object-cover shadow-sm shrink-0"
           />
           {!recolhido && (
             <div className="flex flex-col min-w-0">
