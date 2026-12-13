@@ -7,7 +7,7 @@ import { Button, Card } from '@/components/ui'
 import { cn, fmt, upperNome } from '@/lib/utils'
 import type { DistribuicaoResumo, ItemFila, ResumoFilaVendedor, CrmCtx } from '../types'
 import { dataBr, dataHoraBr, telefoneFormatado } from '../lib/crmUi'
-import { Avatar, Chips, ConfirmModal, inputCompacto, ResultadoBadge, Vazio } from './CrmWidgets'
+import { Avatar, Chips, ConfirmModal, inputCompacto, selectCompacto, SELECT_ARROW_BG, ResultadoBadge, Vazio } from './CrmWidgets'
 import { ClienteModal } from './ClienteModal'
 import { DistribuicaoModal } from './DistribuicaoModal'
 import { Paginacao } from './Paginacao'
@@ -227,7 +227,12 @@ export function FilaTab({ ctx }: { ctx: CrmCtx }) {
               )}
             </div>
             {dist.length > 1 && (
-              <select value={distribuicaoId} onChange={(e) => setDistribuicaoId(e.target.value)} className={cn(inputCompacto, '!w-auto max-w-[260px]')}>
+              <select
+                value={distribuicaoId}
+                onChange={(e) => setDistribuicaoId(e.target.value)}
+                className={cn(selectCompacto, '!w-auto max-w-[260px]')}
+                style={{ backgroundImage: SELECT_ARROW_BG }}
+              >
                 <option value="">Todas as distribuições</option>
                 {dist.map((d) => <option key={d.id} value={d.id}>{d.nome}{d.status !== 'ativa' ? ' (encerrada)' : ''}</option>)}
               </select>

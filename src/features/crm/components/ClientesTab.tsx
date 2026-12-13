@@ -12,7 +12,7 @@ import type { ClienteCrm, CrmCtx } from '../types'
 import {
   aplicarModelo, linkWhatsapp, MESES, telefoneFormatado,
 } from '../lib/crmUi'
-import { Avatar, inputCompacto, ResultadoBadge, Vazio } from './CrmWidgets'
+import { Avatar, inputCompacto, selectCompacto, SELECT_ARROW_BG, ResultadoBadge, Vazio } from './CrmWidgets'
 import { ClienteModal } from './ClienteModal'
 import { Paginacao } from './Paginacao'
 
@@ -165,16 +165,43 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
     } catch { /* não bloqueia o contato */ }
   }
 
-  const segmentos: { id: Segmento; label: string; desc: string; Icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'aniversariantes', label: 'Aniversariantes', desc: 'Parabenizar no período', Icon: Cake },
-    { id: 'inativos', label: 'Inativos', desc: 'Recuperar quem parou de comprar', Icon: Moon },
+  const segmentos: {
+    id: Segmento
+    label: string
+    desc: string
+    Icon: React.ComponentType<{ className?: string }>
+    ativoCard: string
+    ativoIcon: string
+    ativoTexto: string
+    idleHover: string
+  }[] = [
+    {
+      id: 'aniversariantes',
+      label: 'Aniversariantes',
+      desc: 'Parabenizar no período',
+      Icon: Cake,
+      ativoCard: 'border-rose-300 bg-rose-50 shadow-[var(--shadow-card)]',
+      ativoIcon: 'bg-rose-500 text-white',
+      ativoTexto: 'text-rose-700',
+      idleHover: 'hover:border-rose-200 hover:bg-rose-50/40',
+    },
+    {
+      id: 'inativos',
+      label: 'Inativos',
+      desc: 'Recuperar quem parou de comprar',
+      Icon: Moon,
+      ativoCard: 'border-slate-300 bg-slate-100 shadow-[var(--shadow-card)]',
+      ativoIcon: 'bg-slate-700 text-white',
+      ativoTexto: 'text-slate-800',
+      idleHover: 'hover:border-slate-300 hover:bg-slate-50',
+    },
   ]
 
   return (
     <div className="flex flex-col gap-4">
       <Card padding="sm">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
-          {segmentos.map(({ id, label, desc, Icon }) => {
+          {segmentos.map(({ id, label, desc, Icon, ativoCard, ativoIcon, ativoTexto, idleHover }) => {
             const ativo = segmento === id
             return (
               <button
@@ -184,18 +211,18 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
                 className={cn(
                   'flex items-start gap-3 p-3 rounded-xl border text-left transition-all',
                   ativo
-                    ? 'border-[var(--acc-border)] bg-[var(--acc-pale)] shadow-[var(--shadow-card)]'
-                    : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--acc-border)]'
+                    ? ativoCard
+                    : cn('border-[var(--border)] bg-[var(--surface)]', idleHover)
                 )}
               >
                 <span className={cn(
                   'w-9 h-9 rounded-lg flex items-center justify-center shrink-0',
-                  ativo ? 'bg-[var(--acc)] text-white' : 'bg-[var(--bg-subtle)] text-[var(--ink-ghost)]'
+                  ativo ? ativoIcon : 'bg-[var(--bg-subtle)] text-[var(--ink-ghost)]'
                 )}>
                   <Icon className="w-4 h-4" />
                 </span>
                 <span className="min-w-0">
-                  <span className={cn('block text-[13px] font-semibold', ativo ? 'text-[var(--acc)]' : 'text-[var(--ink)]')}>{label}</span>
+                  <span className={cn('block text-[13px] font-semibold', ativo ? ativoTexto : 'text-[var(--ink)]')}>{label}</span>
                   <span className="block text-[12px] text-[var(--ink-ghost)] mt-0.5">{desc}</span>
                 </span>
               </button>
@@ -225,13 +252,20 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
                 <select
                   value={periodo}
                   onChange={(e) => setPeriodo(e.target.value as Periodo)}
-                  className={cn(inputCompacto, '!w-auto min-w-[160px]')}
+                  className={cn(selectCompacto, '!w-auto min-w-[160px]')}
+                  style={{ backgroundImage: SELECT_ARROW_BG }}
                   aria-label="Período do aniversário"
                 >
                   {PERIODOS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                 </select>
                 {periodo === 'mes_especifico' && (
-                  <select value={mes} onChange={(e) => setMes(Number(e.target.value))} className={cn(inputCompacto, '!w-auto')} aria-label="Mês">
+                  <select
+                    value={mes}
+                    onChange={(e) => setMes(Number(e.target.value))}
+                    className={cn(selectCompacto, '!w-auto min-w-[120px]')}
+                    style={{ backgroundImage: SELECT_ARROW_BG }}
+                    aria-label="Mês"
+                  >
                     {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
                   </select>
                 )}
@@ -239,12 +273,22 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
             ) : (
               <DiasSemCompraFilter value={dias} onChange={setDias} compact />
             )}
-            <select value={contato} onChange={(e) => setContato(e.target.value as FiltroContato)} className={cn(inputCompacto, '!w-auto min-w-[160px]')}>
+            <select
+              value={contato}
+              onChange={(e) => setContato(e.target.value as FiltroContato)}
+              className={cn(selectCompacto, '!w-auto min-w-[160px]')}
+              style={{ backgroundImage: SELECT_ARROW_BG }}
+            >
               <option value="todos">Todos os clientes</option>
               <option value="pendentes">Ainda não contatados</option>
               <option value="contatados">Já contatados</option>
             </select>
-            <select value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className={cn(inputCompacto, '!w-auto min-w-[180px]')}>
+            <select
+              value={ordem}
+              onChange={(e) => setOrdem(e.target.value as Ordem)}
+              className={cn(selectCompacto, '!w-auto min-w-[180px]')}
+              style={{ backgroundImage: SELECT_ARROW_BG }}
+            >
               {ORDENS[segmento].map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
             <label className="flex items-center gap-2 text-[12px] text-[var(--ink-muted)] h-9 px-3 border border-[var(--border)] rounded-[10px] cursor-pointer bg-[var(--surface)]">
@@ -267,7 +311,12 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
             <Send className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
             <span className="text-[12px] text-[var(--ink-ghost)]">Mensagem rápida</span>
             {modelosWhats.length ? (
-              <select value={modeloId} onChange={(e) => setModeloId(e.target.value)} className={cn(inputCompacto, '!w-auto max-w-[240px]')}>
+              <select
+                value={modeloId}
+                onChange={(e) => setModeloId(e.target.value)}
+                className={cn(selectCompacto, '!w-auto max-w-[240px]')}
+                style={{ backgroundImage: SELECT_ARROW_BG }}
+              >
                 {modelosWhats.map((m) => <option key={String(m.id)} value={String(m.id)}>{m.nome}</option>)}
               </select>
             ) : (

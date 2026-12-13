@@ -6,7 +6,7 @@ const labelCls = 'text-[13px] font-medium text-[var(--ink-faint)] mb-1.5 block'
 const inputCls =
   'w-full h-11 px-4 bg-[var(--surface)] border border-[var(--border)] rounded-[12px] text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-ghost)] focus:outline-none focus:border-[var(--acc)] focus:shadow-focus disabled:opacity-60 transition-shadow'
 const selectCls =
-  'w-full h-11 pl-4 pr-10 bg-[var(--surface)] border border-[var(--border)] rounded-[12px] text-[14px] text-[var(--ink)] focus:outline-none focus:border-[var(--acc)] focus:shadow-focus disabled:opacity-60 transition-shadow appearance-none bg-[length:14px] bg-[right_0.85rem_center] bg-no-repeat'
+  'w-full h-11 pl-4 pr-11 bg-[var(--surface)] border border-[var(--border)] rounded-[12px] text-[14px] text-[var(--ink)] focus:outline-none focus:border-[var(--acc)] focus:shadow-focus disabled:opacity-60 transition-shadow appearance-none bg-[length:14px] bg-[right_1rem_center] bg-no-repeat'
 
 export function FieldLabel({ children, hint }: { children: ReactNode; hint?: string }) {
   return (

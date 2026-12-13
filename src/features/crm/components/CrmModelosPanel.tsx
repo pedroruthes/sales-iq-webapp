@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import axios from 'axios'
-import { Check, MessageCircle, MessageSquareText, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  Bold, Check, Code2, Italic, MessageCircle, MessageSquareText, Pencil, Plus, Strikethrough, Trash2,
+} from 'lucide-react'
 import { Button, Card, Modal } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import type { CrmCtx, CrmModelo } from '../types'
@@ -37,6 +39,36 @@ const aFormulario = (m: CrmModelo): Form => ({
   texto: m.texto,
 })
 
+/** Renderiza formatação do WhatsApp: *negrito* _itálico_ ~riscado~ ```mono``` */
+function renderWhatsAppFmt(texto: string): ReactNode {
+  if (!texto) return null
+  const parts: ReactNode[] = []
+  // monospace ```…``` → negrito *…* → itálico _…_ → riscado ~…~
+  const re = /```([\s\S]+?)```|\*([^*]+)\*|_([^_]+)_|~([^~]+)~/g
+  let last = 0
+  let m: RegExpExecArray | null
+  let key = 0
+  while ((m = re.exec(texto)) !== null) {
+    if (m.index > last) parts.push(texto.slice(last, m.index))
+    if (m[1] != null) {
+      parts.push(
+        <code key={key++} className="font-mono text-[12px] bg-black/5 px-1 rounded">
+          {m[1]}
+        </code>
+      )
+    } else if (m[2] != null) {
+      parts.push(<strong key={key++} className="font-semibold">{m[2]}</strong>)
+    } else if (m[3] != null) {
+      parts.push(<em key={key++}>{m[3]}</em>)
+    } else if (m[4] != null) {
+      parts.push(<s key={key++} className="opacity-80">{m[4]}</s>)
+    }
+    last = m.index + m[0].length
+  }
+  if (last < texto.length) parts.push(texto.slice(last))
+  return parts
+}
+
 function PreviewWhatsApp({ texto, loja }: { texto: string; loja: string }) {
   return (
     <div className="rounded-2xl overflow-hidden border border-[var(--border)] bg-[#e5ddd5] shadow-[var(--shadow-card)]">
@@ -50,7 +82,7 @@ function PreviewWhatsApp({ texto, loja }: { texto: string; loja: string }) {
         </div>
       </div>
       <div
-        className="min-h-[180px] max-h-[260px] overflow-y-auto p-3"
+        className="min-h-[140px] max-h-[220px] overflow-y-auto p-3"
         style={{
           backgroundImage:
             'radial-gradient(circle at 12% 18%, rgba(0,0,0,.04) 1px, transparent 1px), radial-gradient(circle at 72% 62%, rgba(0,0,0,.035) 1px, transparent 1px)',
@@ -59,7 +91,9 @@ function PreviewWhatsApp({ texto, loja }: { texto: string; loja: string }) {
       >
         <div className="max-w-[92%] ml-auto">
           <div className="relative bg-[#dcf8c6] text-[13px] leading-relaxed text-[#111b21] rounded-xl rounded-tr-sm px-3 py-2 shadow-sm whitespace-pre-wrap break-words">
-            {texto || <span className="text-[#667781]">A mensagem aparecerá aqui…</span>}
+            {texto
+              ? renderWhatsAppFmt(texto)
+              : <span className="text-[#667781]">A mensagem aparecerá aqui…</span>}
             <div className="text-[10px] text-[#667781] text-right mt-1 tabular-nums">
               {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
             </div>
@@ -108,17 +142,48 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
     ...TIPOS_MODELO.map((t) => ({ id: t.value, label: t.label, count: contagem(t.value) })),
   ]
 
-  const inserirVariavel = (chave: string) => {
+  const inserirNoTexto = (insercao: string, cursorOffset?: number) => {
     if (!form) return
     const el = areaRef.current
-    if (!el) { setForm({ ...form, texto: form.texto + chave }); return }
+    if (!el) {
+      setForm({ ...form, texto: form.texto + insercao })
+      return
+    }
     const ini = el.selectionStart ?? form.texto.length
     const fim = el.selectionEnd ?? form.texto.length
-    const texto = form.texto.slice(0, ini) + chave + form.texto.slice(fim)
+    const texto = form.texto.slice(0, ini) + insercao + form.texto.slice(fim)
+    setForm({ ...form, texto })
+    const pos = ini + (cursorOffset ?? insercao.length)
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(pos, pos)
+    })
+  }
+
+  const inserirVariavel = (chave: string) => inserirNoTexto(chave)
+
+  /** Envolve a seleção com marcadores do WhatsApp (* _ ~ ```) */
+  const formatarSelecao = (abre: string, fecha: string) => {
+    if (!form) return
+    const el = areaRef.current
+    if (!el) {
+      setForm({ ...form, texto: form.texto + abre + fecha })
+      return
+    }
+    const ini = el.selectionStart ?? form.texto.length
+    const fim = el.selectionEnd ?? form.texto.length
+    const selecionado = form.texto.slice(ini, fim)
+    const insercao = `${abre}${selecionado || ''}${fecha}`
+    const texto = form.texto.slice(0, ini) + insercao + form.texto.slice(fim)
     setForm({ ...form, texto })
     requestAnimationFrame(() => {
       el.focus()
-      el.setSelectionRange(ini + chave.length, ini + chave.length)
+      if (selecionado) {
+        el.setSelectionRange(ini, ini + insercao.length)
+      } else {
+        const pos = ini + abre.length
+        el.setSelectionRange(pos, pos)
+      }
     })
   }
 
@@ -265,85 +330,118 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
         }
       >
         {form && (
-          <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-5">
-            {/* Esquerda: texto da mensagem */}
-            <div className="flex flex-col gap-3.5">
-              <Campo label="Nome do modelo">
-                <input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} placeholder="Ex.: Parabéns com desconto" className={inputCompacto} />
-              </Campo>
-              <Campo label="Usado para">
-                <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className={inputCompacto}>
-                  {TIPOS_MODELO.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                </select>
-              </Campo>
-              <Campo label="Texto da mensagem">
-                <textarea
-                  ref={areaRef} rows={12} value={form.texto}
-                  onChange={(e) => setForm({ ...form, texto: e.target.value })}
-                  placeholder="Olá {nome}! …"
-                  className="w-full px-3 py-2.5 text-[13px] leading-relaxed border border-[var(--border)] rounded-[10px] bg-[var(--surface)] focus:outline-none focus:border-[var(--acc)] resize-y min-h-[220px]"
-                />
-              </Campo>
-              <div>
-                <span className="text-[11px] text-[var(--ink-ghost)] block mb-1.5">Clique para inserir uma variável no texto:</span>
-                <div className="flex gap-1.5 flex-wrap">
-                  {VARIAVEIS_MODELO.map((v) => (
-                    <button
-                      key={v.chave} type="button" title={v.descricao} onClick={() => inserirVariavel(v.chave)}
-                      className="text-[11px] font-mono px-2 py-1 rounded-md bg-[var(--acc-pale)] text-[var(--acc)] hover:bg-[var(--acc)] hover:text-white transition-colors"
-                    >
-                      {v.chave}
-                    </button>
-                  ))}
-                </div>
-              </div>
+          <div className="flex flex-col gap-4">
+            <div>
+              <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Prévia no WhatsApp</span>
+              <PreviewWhatsApp texto={amostra} loja={ctx.lojaNome} />
             </div>
 
-            {/* Direita: personalização + preview WhatsApp */}
-            <div className="flex flex-col gap-3.5">
-              <div>
-                <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Cor</span>
-                <div className="flex gap-2 flex-wrap">
-                  {PALETA.map((c) => (
-                    <button
-                      key={c.id} type="button" title={c.label} aria-label={c.label}
-                      onClick={() => setForm({ ...form, cor: c.id })}
-                      className={cn(
-                        'w-7 h-7 rounded-full flex items-center justify-center ring-offset-2 ring-offset-[var(--surface)] transition-all',
-                        c.solid, form.cor === c.id ? 'ring-2 ring-[var(--ink-muted)]' : 'hover:scale-110'
-                      )}
-                    >
-                      {form.cor === c.id && <Check className="w-3.5 h-3.5 text-white" />}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Ícone</span>
-                <div className="grid grid-cols-8 gap-1.5 max-h-[120px] overflow-y-auto p-1 border border-[var(--border)] rounded-xl">
-                  {Object.entries(ICONES).map(([nome, Ico]) => {
-                    const cor = PALETA.find((c) => c.id === form.cor) ?? PALETA[0]
-                    const ativo = form.icone === nome
-                    return (
+            <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-5">
+              {/* Esquerda: ícone e cores */}
+              <div className="flex flex-col gap-3.5">
+                <div>
+                  <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Cor</span>
+                  <div className="flex gap-2 flex-wrap">
+                    {PALETA.map((c) => (
                       <button
-                        key={nome} type="button" title={nome} aria-label={nome}
-                        onClick={() => setForm({ ...form, icone: nome })}
+                        key={c.id} type="button" title={c.label} aria-label={c.label}
+                        onClick={() => setForm({ ...form, cor: c.id })}
                         className={cn(
-                          'h-9 rounded-lg flex items-center justify-center transition-colors',
-                          ativo ? cn(cor.soft, 'ring-1', cor.border) : 'text-[var(--ink-faint)] hover:bg-[var(--bg-subtle)]'
+                          'w-7 h-7 rounded-full flex items-center justify-center ring-offset-2 ring-offset-[var(--surface)] transition-all',
+                          c.solid, form.cor === c.id ? 'ring-2 ring-[var(--ink-muted)]' : 'hover:scale-110'
                         )}
                       >
-                        <Ico className="w-4 h-4" />
+                        {form.cor === c.id && <Check className="w-3.5 h-3.5 text-white" />}
                       </button>
-                    )
-                  })}
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Ícone</span>
+                  <div className="grid grid-cols-4 gap-1.5 max-h-[220px] overflow-y-auto p-1 border border-[var(--border)] rounded-xl">
+                    {Object.entries(ICONES).map(([nome, Ico]) => {
+                      const cor = PALETA.find((c) => c.id === form.cor) ?? PALETA[0]
+                      const ativo = form.icone === nome
+                      return (
+                        <button
+                          key={nome} type="button" title={nome} aria-label={nome}
+                          onClick={() => setForm({ ...form, icone: nome })}
+                          className={cn(
+                            'h-9 rounded-lg flex items-center justify-center transition-colors',
+                            ativo ? cn(cor.soft, 'ring-1', cor.border) : 'text-[var(--ink-faint)] hover:bg-[var(--bg-subtle)]'
+                          )}
+                        >
+                          <Ico className="w-4 h-4" />
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <span className="text-[12px] font-medium text-[var(--ink-faint)] mb-1.5 block">Prévia no WhatsApp</span>
-                <PreviewWhatsApp texto={amostra} loja={ctx.lojaNome} />
+              {/* Direita: nome + texto com formatação */}
+              <div className="flex flex-col gap-3.5 min-w-0">
+                <Campo label="Nome do modelo">
+                  <input
+                    value={form.nome}
+                    onChange={(e) => setForm({ ...form, nome: e.target.value })}
+                    placeholder="Ex.: Parabéns com desconto"
+                    className={inputCompacto}
+                  />
+                </Campo>
+
+                <Campo label="Texto da mensagem">
+                  <div className="border border-[var(--border)] rounded-[10px] overflow-hidden focus-within:border-[var(--acc)]">
+                    <div className="flex items-center gap-0.5 px-1.5 py-1 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
+                      {([
+                        { label: 'Negrito', icon: Bold, abre: '*', fecha: '*' },
+                        { label: 'Itálico', icon: Italic, abre: '_', fecha: '_' },
+                        { label: 'Riscado', icon: Strikethrough, abre: '~', fecha: '~' },
+                        { label: 'Monoespaçado', icon: Code2, abre: '```', fecha: '```' },
+                      ] as const).map((fmt) => (
+                        <button
+                          key={fmt.label}
+                          type="button"
+                          title={fmt.label}
+                          aria-label={fmt.label}
+                          onClick={() => formatarSelecao(fmt.abre, fmt.fecha)}
+                          className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--acc)] transition-colors"
+                        >
+                          <fmt.icon className="w-3.5 h-3.5" />
+                        </button>
+                      ))}
+                      <span className="ml-auto text-[10px] text-[var(--ink-ghost)] px-1.5 hidden sm:inline">
+                        *negrito* · _itálico_ · ~riscado~
+                      </span>
+                    </div>
+                    <textarea
+                      ref={areaRef}
+                      rows={10}
+                      value={form.texto}
+                      onChange={(e) => setForm({ ...form, texto: e.target.value })}
+                      placeholder="Olá *{nome}*! …"
+                      className="w-full px-3 py-2.5 text-[13px] leading-relaxed bg-[var(--surface)] focus:outline-none resize-y min-h-[180px] border-0"
+                    />
+                  </div>
+                </Campo>
+
+                <div>
+                  <span className="text-[11px] text-[var(--ink-ghost)] block mb-1.5">Clique para inserir uma variável no texto:</span>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {VARIAVEIS_MODELO.map((v) => (
+                      <button
+                        key={v.chave}
+                        type="button"
+                        title={v.descricao}
+                        onClick={() => inserirVariavel(v.chave)}
+                        className="text-[11px] font-mono px-2 py-1 rounded-md bg-[var(--acc-pale)] text-[var(--acc)] hover:bg-[var(--acc)] hover:text-white transition-colors"
+                      >
+                        {v.chave}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

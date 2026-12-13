@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, keepPreviousData } from '@tanstack/react-query'
 import { Suspense, lazy, useState } from 'react'
 import { AuthProvider } from '@/auth/AuthContext'
+import { ViewAsPerfilProvider } from '@/auth/ViewAsPerfilContext'
 import { RedirectIfAuth, RequireAuth } from '@/auth/RequireAuth'
 import { AppShell } from '@/components/layout/AppShell'
 import { PageSkeleton } from '@/components/ui'
@@ -66,6 +67,7 @@ export default function App() {
   return (
     <QueryClientProvider client={qc}>
       <AuthProvider>
+        <ViewAsPerfilProvider>
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -113,6 +115,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </BrowserRouter>
+        </ViewAsPerfilProvider>
       </AuthProvider>
     </QueryClientProvider>
   )

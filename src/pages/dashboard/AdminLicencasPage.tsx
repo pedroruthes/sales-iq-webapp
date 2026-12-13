@@ -14,7 +14,8 @@ import axios from 'axios'
 import { DashboardLayout } from '@/components/layout'
 import { Button, Card } from '@/components/ui'
 import { AdminToast } from '@/components/admin/AdminToast'
-import { AdminTableFooter, pageItems } from '@/components/admin/AdminTableFooter'
+import { pageItems } from '@/components/admin/AdminTableFooter'
+import { Paginacao } from '@/components/Paginacao'
 import { RowActionsMenu } from '@/components/admin/RowActionsMenu'
 import { StatusDotBadge } from '@/components/admin/StatusDotBadge'
 import { LicencaModal } from '@/components/admin/modals/LicencaModal'
@@ -446,11 +447,11 @@ export default function LicencasPage() {
             </table>
           </div>
 
-          <AdminTableFooter
+          <Paginacao
             total={filtrados.length}
             totalAll={licencas.length}
             page={pagina}
-            onPageChange={setPagina}
+            onPage={setPagina}
             noun={{ singular: 'licença', plural: 'licenças' }}
           />
         </>

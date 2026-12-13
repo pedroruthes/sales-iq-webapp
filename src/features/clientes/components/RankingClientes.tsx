@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Trophy, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { Trophy } from 'lucide-react'
 import { Card, SectionTitle } from '@/components/ui'
+import { Paginacao } from '@/components/Paginacao'
 import { fmt, cn, upperNome } from '@/lib/utils'
 
 interface Cliente {
@@ -11,10 +12,10 @@ interface Cliente {
 const PAGE_SIZE = 10
 
 export function RankingClientes({ dados }: { dados: Cliente[] }) {
-  const [page, setPage] = useState(0)
+  const [page, setPage] = useState(1)
   const totalPages = Math.max(1, Math.ceil(dados.length / PAGE_SIZE))
-  const pageSafe = Math.min(page, totalPages - 1)
-  const slice = dados.slice(pageSafe * PAGE_SIZE, pageSafe * PAGE_SIZE + PAGE_SIZE)
+  const pageSafe = Math.min(Math.max(1, page), totalPages)
+  const slice = dados.slice((pageSafe - 1) * PAGE_SIZE, pageSafe * PAGE_SIZE)
   const maxGasto = dados[0]?.totalGasto ?? 1
 
   return (
@@ -27,7 +28,7 @@ export function RankingClientes({ dados }: { dados: Cliente[] }) {
           </div>
         )}
         {slice.map((c, idx) => {
-          const i = pageSafe * PAGE_SIZE + idx
+          const i = (pageSafe - 1) * PAGE_SIZE + idx
           return (
             <div key={c.CODIGO_CLIENTE} className="flex items-center gap-3 py-2 hover:bg-[var(--bg-subtle)] rounded-lg px-2 transition-colors cursor-pointer">
               <div className={cn(
@@ -59,54 +60,14 @@ export function RankingClientes({ dados }: { dados: Cliente[] }) {
         })}
       </div>
 
-      {dados.length > PAGE_SIZE && (
-        <div className="flex items-center justify-between mt-3 pt-3 border-t border-[var(--border)]">
-          <span className="text-[12px] text-[var(--ink-ghost)]">
-            {pageSafe * PAGE_SIZE + 1}–{Math.min((pageSafe + 1) * PAGE_SIZE, dados.length)} de {dados.length}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={pageSafe <= 0}
-              onClick={() => setPage(0)}
-              className="filter-trigger !h-9 !px-3 disabled:opacity-40"
-              aria-label="Primeira página"
-            >
-              <ChevronsLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              disabled={pageSafe <= 0}
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              className="filter-trigger !h-9 !px-3 disabled:opacity-40"
-              aria-label="Página anterior"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="text-[12px] text-[var(--ink-muted)] min-w-[4rem] text-center">
-              {pageSafe + 1} / {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={pageSafe >= totalPages - 1}
-              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-              className="filter-trigger !h-9 !px-3 disabled:opacity-40"
-              aria-label="Próxima página"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              disabled={pageSafe >= totalPages - 1}
-              onClick={() => setPage(totalPages - 1)}
-              className="filter-trigger !h-9 !px-3 disabled:opacity-40"
-              aria-label="Última página"
-            >
-              <ChevronsRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
+      <Paginacao
+        total={dados.length}
+        page={pageSafe}
+        pageSize={PAGE_SIZE}
+        onPage={setPage}
+        hideIfSinglePage
+        noun={{ singular: 'cliente', plural: 'clientes' }}
+      />
     </Card>
   )
 }

@@ -1,11 +1,15 @@
 import { useMemo } from 'react'
 import { useAuth } from '@/auth/AuthContext'
+import { useViewAsPerfilOptional } from '@/auth/ViewAsPerfilContext'
 import { api, setStoredToken } from '@/api/client'
 import type { ReactNode } from 'react'
 
-/** Compat next-auth/react useSession */
+/** Compat next-auth/react useSession — aplica perfil de visualização do admin na UI */
 export function useSession() {
   const { user, loading } = useAuth()
+  const viewAs = useViewAsPerfilOptional()
+  const perfilEfetivo = viewAs?.perfilEfetivo
+
   return useMemo(
     () => ({
       data: user
@@ -14,6 +18,9 @@ export function useSession() {
               ...user,
               name: user.name,
               email: user.email,
+              // Menus/permisões da UI usam o perfil efetivo (view-as)
+              perfil: (perfilEfetivo ?? user.perfil) as typeof user.perfil,
+              perfilReal: user.perfil,
             },
           }
         : null,
@@ -22,7 +29,7 @@ export function useSession() {
         | 'authenticated'
         | 'unauthenticated',
     }),
-    [user, loading]
+    [user, loading, perfilEfetivo]
   )
 }
 

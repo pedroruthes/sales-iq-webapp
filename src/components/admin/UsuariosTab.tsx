@@ -4,7 +4,8 @@ import {
 } from 'lucide-react'
 import { Button, Card } from '@/components/ui'
 import { Spinner } from '@/components/ui/Loading'
-import { AdminTableFooter, pageItems } from '@/components/admin/AdminTableFooter'
+import { pageItems } from '@/components/admin/AdminTableFooter'
+import { Paginacao } from '@/components/Paginacao'
 import { AvatarStack } from '@/components/admin/AvatarStack'
 import { RowActionsMenu } from '@/components/admin/RowActionsMenu'
 import { StatusDotBadge } from '@/components/admin/StatusDotBadge'
@@ -252,11 +253,11 @@ export function UsuariosTab({
             </table>
           </div>
 
-          <AdminTableFooter
+          <Paginacao
             total={filtrados.length}
             totalAll={usuarios.length}
             page={pagina}
-            onPageChange={setPagina}
+            onPage={setPagina}
             noun={{ singular: 'usuário', plural: 'usuários' }}
           />
         </>

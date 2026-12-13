@@ -4,7 +4,8 @@ import {
 } from 'lucide-react'
 import { Button, Card } from '@/components/ui'
 import { Spinner } from '@/components/ui/Loading'
-import { AdminTableFooter, pageItems } from '@/components/admin/AdminTableFooter'
+import { pageItems } from '@/components/admin/AdminTableFooter'
+import { Paginacao } from '@/components/Paginacao'
 import { RowActionsMenu } from '@/components/admin/RowActionsMenu'
 import { StatusDotBadge } from '@/components/admin/StatusDotBadge'
 import { cn } from '@/lib/utils'
@@ -238,11 +239,11 @@ export function SyncTab({
             </table>
           </div>
 
-          <AdminTableFooter
+          <Paginacao
             total={filtrados.length}
             totalAll={syncFiliais.length}
             page={pagina}
-            onPageChange={setPagina}
+            onPage={setPagina}
             noun={{ singular: 'filial', plural: 'filiais' }}
           />
         </>

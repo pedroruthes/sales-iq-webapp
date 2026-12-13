@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils'
 import { EMAIL_SUPORTE } from '@/lib/contato'
 import { useAuth } from '@/auth/AuthContext'
 import { usePathname } from '@/lib/navigation'
+import { ViewAsPerfilControl } from './ViewAsPerfilControl'
+import { useViewAsPerfilOptional } from '@/auth/ViewAsPerfilContext'
 const TIPO_COLOR: Record<string, string> = {
   feature: 'bg-[var(--acc)] text-white',
   fix: 'bg-[var(--success)] text-white',
@@ -37,6 +39,8 @@ export function Topbar({ titulo, breadcrumb }: {
   const queryClient = useQueryClient()
   const pathname = usePathname()
   const noPerfil = pathname === '/dashboard/perfil'
+  const viewAs = useViewAsPerfilOptional()
+  const isViewingAs = Boolean(viewAs?.isViewingAs)
 
   const sair = async () => {
     queryClient.clear()
@@ -83,7 +87,10 @@ export function Topbar({ titulo, breadcrumb }: {
 
   return (
     <header
-      className="bg-white/90 backdrop-blur-md border-b border-[var(--border)] flex items-center px-4 lg:px-6 gap-2.5 shrink-0 z-20"
+      className={cn(
+        'bg-white/90 backdrop-blur-md border-b flex items-center px-4 lg:px-6 gap-2.5 shrink-0 z-20',
+        isViewingAs ? 'border-amber-300' : 'border-[var(--border)]'
+      )}
       style={{ height: 'var(--topbar-h)' }}
     >
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
@@ -120,6 +127,7 @@ export function Topbar({ titulo, breadcrumb }: {
       </nav>
 
       <div className="flex items-center gap-0.5 shrink-0">
+        <ViewAsPerfilControl />
         <Link href="/dashboard/diario" className={iconBtn} title="Diário de ações" aria-label="Diário de ações">
           <BookOpen className="w-5 h-5" />
         </Link>

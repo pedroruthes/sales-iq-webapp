@@ -109,10 +109,11 @@ body {
   }
 
   .select-base {
-    @apply w-full h-11 pl-4 pr-10 bg-[var(--surface)] border border-[var(--border)] rounded-[12px]
+    @apply w-full h-11 pl-4 pr-11 bg-[var(--surface)] border border-[var(--border)] rounded-[12px]
       text-[14px] text-[var(--ink)] focus:outline-none focus:border-[var(--acc)]
       focus:shadow-[0_0_0_3px_rgba(108,92,231,0.12)] disabled:opacity-60 transition-shadow
-      appearance-none bg-[length:14px] bg-[right_0.85rem_center] bg-no-repeat;
+      appearance-none bg-[length:14px] bg-[right_1rem_center] bg-no-repeat;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239a97a8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   }
 
   .filter-trigger {

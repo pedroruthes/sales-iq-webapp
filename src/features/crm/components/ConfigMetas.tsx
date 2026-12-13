@@ -25,8 +25,16 @@ const num = (s: string) => {
 function InputMeta({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
   return (
     <input
-      type="number" min={0} value={value} disabled={disabled} placeholder="—"
-      onChange={(e) => onChange(e.target.value)}
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      value={value}
+      disabled={disabled}
+      placeholder="—"
+      onChange={(e) => {
+        const raw = e.target.value.replace(/\D/g, '')
+        onChange(raw)
+      }}
       className="w-24 h-9 px-2 text-center text-[13px] border border-[var(--border)] rounded-[10px] bg-[var(--surface)] focus:outline-none focus:border-[var(--acc)] disabled:bg-[var(--bg-subtle)] disabled:opacity-60"
     />
   )

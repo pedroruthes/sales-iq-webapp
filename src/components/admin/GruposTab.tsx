@@ -12,7 +12,8 @@ import {
 } from 'lucide-react'
 import { Button, Card } from '@/components/ui'
 import { Spinner } from '@/components/ui/Loading'
-import { AdminTableFooter, pageItems } from '@/components/admin/AdminTableFooter'
+import { pageItems } from '@/components/admin/AdminTableFooter'
+import { Paginacao } from '@/components/Paginacao'
 import { AvatarStack } from '@/components/admin/AvatarStack'
 import { RowActionsMenu } from '@/components/admin/RowActionsMenu'
 import { StatusDotBadge } from '@/components/admin/StatusDotBadge'
@@ -251,11 +252,11 @@ export function GruposTab({
             </table>
           </div>
 
-          <AdminTableFooter
+          <Paginacao
             total={filtrados.length}
             totalAll={tenants.length}
             page={pagina}
-            onPageChange={setPagina}
+            onPage={setPagina}
             noun={{ singular: 'grupo', plural: 'grupos' }}
           />
         </>

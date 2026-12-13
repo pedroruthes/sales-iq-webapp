@@ -139,3 +139,10 @@ export function Campo({ label, hint, children, className }: {
 
 export const inputCompacto =
   'w-full h-9 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-ghost)] focus:outline-none focus:border-[var(--acc)] disabled:opacity-60 disabled:bg-[var(--bg-subtle)]'
+
+/** Select compacto com seta afastada da borda direita */
+export const selectCompacto =
+  'w-full h-9 pl-3 pr-9 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] text-[13px] text-[var(--ink)] focus:outline-none focus:border-[var(--acc)] disabled:opacity-60 disabled:bg-[var(--bg-subtle)] appearance-none bg-[length:14px] bg-[right_0.7rem_center] bg-no-repeat'
+
+export const SELECT_ARROW_BG =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239a97a8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")"

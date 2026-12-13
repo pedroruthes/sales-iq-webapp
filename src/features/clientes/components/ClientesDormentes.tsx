@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Moon, MessageCircle, Mail, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, AlertTriangle } from 'lucide-react'
+import { Moon, MessageCircle, Mail, AlertTriangle } from 'lucide-react'
 import { Card, SectionTitle, Badge } from '@/components/ui'
+import { Paginacao } from '@/components/Paginacao'
 import { fmt, cn, upperNome } from '@/lib/utils'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -16,7 +17,6 @@ const POR_PAGINA = 10
 
 export function ClientesDormentes({ dados, titulo = 'Clientes dormentes' }: { dados: Dormente[]; titulo?: string }) {
   const [pagina, setPagina] = useState(1)
-  const totalPaginas = Math.ceil(dados.length / POR_PAGINA)
   const paginaAtual  = dados.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
 
   if (!dados.length) return (
@@ -94,49 +94,14 @@ export function ClientesDormentes({ dados, titulo = 'Clientes dormentes' }: { da
         })}
       </div>
 
-      {/* Paginação */}
-      {totalPaginas > 1 && (
-        <div className="flex items-center justify-between mt-3 pt-3 border-t border-[var(--border)]">
-          <span className="text-[12px] text-[var(--ink-ghost)]">
-            {(pagina - 1) * POR_PAGINA + 1}–{Math.min(pagina * POR_PAGINA, dados.length)} de {dados.length}
-          </span>
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={() => setPagina(1)} disabled={pagina === 1}
-              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors"
-              aria-label="Primeira página">
-              <ChevronsLeft className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-            </button>
-            <button type="button" onClick={() => setPagina(p => Math.max(1, p - 1))} disabled={pagina === 1}
-              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors"
-              aria-label="Página anterior">
-              <ChevronLeft className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-            </button>
-            {Array.from({ length: Math.min(totalPaginas, 5) }, (_, i) => {
-              const pg = totalPaginas <= 5 ? i + 1
-                : pagina <= 3 ? i + 1
-                : pagina >= totalPaginas - 2 ? totalPaginas - 4 + i
-                : pagina - 2 + i
-              return (
-                <button key={pg} type="button" onClick={() => setPagina(pg)}
-                  className={cn('w-7 h-7 flex items-center justify-center rounded-lg text-[12px] font-medium transition-colors',
-                    pg === pagina ? 'bg-[var(--acc)] text-white' : 'border border-[var(--border)] text-[var(--ink-ghost)] hover:border-[var(--acc-border)]')}>
-                  {pg}
-                </button>
-              )
-            })}
-            <button type="button" onClick={() => setPagina(p => Math.min(totalPaginas, p + 1))} disabled={pagina === totalPaginas}
-              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors"
-              aria-label="Próxima página">
-              <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-            </button>
-            <button type="button" onClick={() => setPagina(totalPaginas)} disabled={pagina === totalPaginas}
-              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors"
-              aria-label="Última página">
-              <ChevronsRight className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
-            </button>
-          </div>
-        </div>
-      )}
+      <Paginacao
+        total={dados.length}
+        page={pagina}
+        pageSize={POR_PAGINA}
+        onPage={setPagina}
+        hideIfSinglePage
+        noun={{ singular: 'cliente', plural: 'clientes' }}
+      />
     </Card>
   )
 }

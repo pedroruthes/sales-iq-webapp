@@ -81,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setStoredToken(null)
     setUser(null)
+    try { sessionStorage.removeItem('salesiq_view_as_perfil') } catch { /* ignore */ }
   }, [])
 
   const value = useMemo(

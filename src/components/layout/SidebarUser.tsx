@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import Link from '@/lib/Link'
 import { useSession } from '@/lib/next-auth-react'
 import { useAuth } from '@/auth/AuthContext'
+import { useViewAsPerfilOptional } from '@/auth/ViewAsPerfilContext'
 import { cn } from '@/lib/utils'
 
 const PERFIL_LABEL: Record<string, string> = {
@@ -18,11 +19,14 @@ const PERFIL_LABEL: Record<string, string> = {
 /** Usuário logado no rodapé do menu lateral (clique mostra perfil e sair). */
 export function SidebarUser({ compact = false }: { compact?: boolean }) {
   const { data: session } = useSession()
-  const { logout } = useAuth()
+  const { logout, user } = useAuth()
+  const viewAs = useViewAsPerfilOptional()
   const queryClient = useQueryClient()
   const [aberto, setAberto] = useState(false)
 
-  const perfil = (session?.user as { perfil?: string } | undefined)?.perfil ?? ''
+  // Identidade real no card; perfil efetivo só afeta menus
+  const perfil = (user?.perfil ?? (session?.user as { perfilReal?: string } | undefined)?.perfilReal ?? '') as string
+  const perfilVisao = viewAs?.isViewingAs ? viewAs.viewAsPerfil : null
   const nomeCompleto = session?.user?.name ?? ''
   const partesNome = nomeCompleto.trim().split(/\s+/).filter(Boolean)
   const nomeCurto = partesNome.length <= 1
@@ -65,6 +69,11 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
               <div className="text-[11px] text-[var(--acc)] font-medium mt-1 leading-normal">
                 {PERFIL_LABEL[perfil] ?? perfil}
               </div>
+              {perfilVisao && (
+                <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mt-2">
+                  Visualizando menus como {PERFIL_LABEL[perfilVisao] ?? perfilVisao}
+                </div>
+              )}
             </div>
 
             <div className="px-1.5 pb-0.5 flex flex-col gap-0.5">
@@ -111,8 +120,13 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
               <span className="text-[13px] font-medium text-[var(--ink)] truncate leading-snug" title={nomeCompleto}>
                 {nomeCurto}
               </span>
-              <span className="text-[11px] text-[var(--ink-ghost)] truncate leading-normal">
-                {PERFIL_LABEL[perfil] ?? perfil}
+              <span className={cn(
+                'text-[11px] truncate leading-normal',
+                perfilVisao ? 'text-amber-800' : 'text-[var(--ink-ghost)]'
+              )}>
+                {perfilVisao
+                  ? `Vendo: ${PERFIL_LABEL[perfilVisao] ?? perfilVisao}`
+                  : (PERFIL_LABEL[perfil] ?? perfil)}
               </span>
             </div>
           )}

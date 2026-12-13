@@ -13,7 +13,7 @@ import {
   aplicarModelo, CANAIS, corDe, dataBr, dataHoraBr, linkWhatsapp, RESULTADOS,
   rotuloCanal, telefoneFormatado, variaveisPendentes,
 } from '../lib/crmUi'
-import { Avatar, ResultadoBadge, inputCompacto } from './CrmWidgets'
+import { Avatar, ResultadoBadge, inputCompacto, selectCompacto, SELECT_ARROW_BG } from './CrmWidgets'
 
 type ClienteBase = Pick<ClienteCrm, 'codigoCliente' | 'nome' | 'ddd' | 'celular' | 'email' | 'diasSemCompra'>
 
@@ -314,7 +314,8 @@ export function ClienteModal({
                   <select
                     value={det.fila.codigoVendedor}
                     onChange={(e) => void trocarResponsavel(e.target.value)}
-                    className={inputCompacto}
+                    className={selectCompacto}
+                    style={{ backgroundImage: SELECT_ARROW_BG }}
                   >
                     {vendedores.map((v) => (
                       <option key={v.codigo} value={v.codigo}>{upperNome(v.nome)}</option>
@@ -336,7 +337,12 @@ export function ClienteModal({
                   </button>.
                 </div>
               ) : (
-                <select value={modeloId} onChange={(e) => setModeloId(e.target.value)} className={cn(inputCompacto, 'mb-2')}>
+                <select
+                  value={modeloId}
+                  onChange={(e) => setModeloId(e.target.value)}
+                  className={cn(selectCompacto, 'mb-2')}
+                  style={{ backgroundImage: SELECT_ARROW_BG }}
+                >
                   {modelosUteis.map((m) => (
                     <option key={String(m.id)} value={String(m.id)}>{m.nome}</option>
                   ))}
@@ -396,7 +402,12 @@ export function ClienteModal({
                 <div className="grid grid-cols-2 gap-2 mb-2">
                   <label className="block">
                     <span className="text-[11px] text-[var(--ink-ghost)]">Como foi o contato</span>
-                    <select value={canal} onChange={(e) => setCanal(e.target.value as CanalContato)} className={inputCompacto}>
+                    <select
+                      value={canal}
+                      onChange={(e) => setCanal(e.target.value as CanalContato)}
+                      className={selectCompacto}
+                      style={{ backgroundImage: SELECT_ARROW_BG }}
+                    >
                       {CANAIS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                     </select>
                   </label>
