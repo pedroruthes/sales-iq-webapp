@@ -47,6 +47,22 @@ export function ConfigMetas({ ctx }: { ctx: CrmCtx }) {
   const podeLoja = ctx.perm.metasLoja
   const podeVend = ctx.perm.metasVendedor
 
+  const diasUteisFallback = useMemo(() => {
+    const inicio = new Date(ano, mes - 1, 1)
+    const fim = new Date(ano, mes, 0)
+    let n = 0
+    for (let d = new Date(inicio); d <= fim; d.setDate(d.getDate() + 1)) {
+      const dia = d.getDay()
+      if (dia !== 0 && dia !== 6) n++
+    }
+    return n
+  }, [ano, mes])
+
+  const vazio: Dados = useMemo(
+    () => ({ diasUteis: diasUteisFallback, loja: { metaContatos: 0, metaRetornos: 0 }, vendedores: [] }),
+    [diasUteisFallback]
+  )
+
   const carregar = useCallback(async () => {
     if (!ctx.lojaId) { setDados(null); setCarregando(false); return }
     setCarregando(true)
@@ -55,12 +71,15 @@ export function ConfigMetas({ ctx }: { ctx: CrmCtx }) {
       const { data } = await axios.get<Dados>('/api/crm/config/metas', { params: { filial: ctx.lojaId, ano, mes } })
       setDados(data)
       setLoja({ contatos: str(data.loja.metaContatos), retornos: str(data.loja.metaRetornos) })
-      setVend(Object.fromEntries(data.vendedores.map((v) => [v.codigo, { contatos: str(v.metaContatos), retornos: str(v.metaRetornos) }])))
+      setVend(Object.fromEntries((data.vendedores ?? []).map((v) => [v.codigo, { contatos: str(v.metaContatos), retornos: str(v.metaRetornos) }])))
     } catch {
-      setDados(null)
+      // Sem metas cadastradas / falha parcial: ainda permite cadastrar
+      setDados(vazio)
+      setLoja({ contatos: '', retornos: '' })
+      setVend({})
     }
     setCarregando(false)
-  }, [ctx.lojaId, ano, mes])
+  }, [ctx.lojaId, ano, mes, vazio])
 
   useEffect(() => { void carregar() }, [carregar])
 
@@ -73,19 +92,22 @@ export function ConfigMetas({ ctx }: { ctx: CrmCtx }) {
   const metaLojaC = num(loja.contatos) ?? 0
   const metaLojaR = num(loja.retornos) ?? 0
 
+  const painel = dados ?? vazio
+
   // Reparte a meta da loja entre os vendedores (a sobra vai de 1 em 1 para os primeiros)
   const dividir = () => {
-    if (!dados?.vendedores.length) return
-    const n = dados.vendedores.length
+    if (!painel.vendedores.length) return
+    const n = painel.vendedores.length
     const parte = (total: number, i: number) => Math.floor(total / n) + (i < total % n ? 1 : 0)
-    setVend(Object.fromEntries(dados.vendedores.map((v, i) => [v.codigo, {
+    setVend(Object.fromEntries(painel.vendedores.map((v, i) => [v.codigo, {
       contatos: metaLojaC ? String(parte(metaLojaC, i)) : '',
       retornos: metaLojaR ? String(parte(metaLojaR, i)) : '',
     }])))
   }
 
   const salvar = async () => {
-    if (!dados) return
+    if (!ctx.lojaId) return
+    const atual = dados ?? vazio
     setSalvando(true)
     setMsg(null)
     try {
@@ -96,7 +118,7 @@ export function ConfigMetas({ ctx }: { ctx: CrmCtx }) {
         })
       }
       if (podeVend) {
-        for (const v of dados.vendedores) {
+        for (const v of atual.vendedores) {
           const p = vend[v.codigo] ?? { contatos: '', retornos: '' }
           const mudou = (num(p.contatos) ?? 0) !== (v.metaContatos || 0) || (num(p.retornos) ?? 0) !== (v.metaRetornos || 0)
           if (!mudou) continue
@@ -139,15 +161,15 @@ export function ConfigMetas({ ctx }: { ctx: CrmCtx }) {
 
       {carregando ? (
         <Card padding="sm"><div className="py-10 text-center text-[13px] text-[var(--ink-ghost)]">Carregando metas…</div></Card>
-      ) : !dados ? (
-        <Card padding="sm"><div className="py-10 text-center text-[13px] text-[var(--ink-ghost)]">Não foi possível carregar as metas.</div></Card>
+      ) : !ctx.lojaId ? (
+        <Card padding="sm"><div className="py-10 text-center text-[13px] text-[var(--ink-ghost)]">Selecione uma loja para cadastrar metas.</div></Card>
       ) : (
         <>
           <Card padding="sm">
             <div className="flex items-center gap-2 mb-3">
               <Store className="w-4 h-4 text-[var(--acc)]" />
               <h4 className="text-[13px] font-semibold text-[var(--ink)] flex-1">Meta da loja — {ctx.lojaNome}</h4>
-              <span className="text-[11px] text-[var(--ink-ghost)]">{dados.diasUteis} dias úteis no mês</span>
+              <span className="text-[11px] text-[var(--ink-ghost)]">{painel.diasUteis} dias úteis no mês</span>
             </div>
             <div className="flex items-end gap-5 flex-wrap">
               <label className="block">
@@ -158,9 +180,9 @@ export function ConfigMetas({ ctx }: { ctx: CrmCtx }) {
                 <span className="text-[12px] text-[var(--ink-faint)] flex items-center gap-1 mb-1"><UserCheck className="w-3 h-3" /> Retornos / mês</span>
                 <InputMeta value={loja.retornos} disabled={!podeLoja} onChange={(v) => setLoja((l) => ({ ...l, retornos: v }))} />
               </label>
-              {metaLojaC > 0 && dados.diasUteis > 0 && (
+              {metaLojaC > 0 && painel.diasUteis > 0 && (
                 <div className="text-[12px] text-[var(--ink-ghost)] pb-2">
-                  ≈ {(metaLojaC / dados.diasUteis).toFixed(1)} contatos por dia útil
+                  ≈ {(metaLojaC / painel.diasUteis).toFixed(1)} contatos por dia útil
                 </div>
               )}
               {!podeLoja && <div className="text-[12px] text-[var(--ink-ghost)] pb-2">Somente o gestor do grupo altera a meta da loja.</div>}
@@ -171,15 +193,15 @@ export function ConfigMetas({ ctx }: { ctx: CrmCtx }) {
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <UserCheck className="w-4 h-4 text-[var(--acc)]" />
               <h4 className="text-[13px] font-semibold text-[var(--ink)] flex-1">Meta por vendedor</h4>
-              {podeVend && dados.vendedores.length > 0 && (
+              {podeVend && painel.vendedores.length > 0 && (
                 <Button variant="secondary" size="sm" onClick={dividir} disabled={!metaLojaC && !metaLojaR}>
                   <Divide className="w-4 h-4" /> Dividir meta da loja igualmente
                 </Button>
               )}
             </div>
 
-            {dados.vendedores.length === 0 ? (
-              <div className="py-8 text-center text-[13px] text-[var(--ink-ghost)]">Nenhum vendedor ativo nesta loja.</div>
+            {painel.vendedores.length === 0 ? (
+              <div className="py-8 text-center text-[13px] text-[var(--ink-ghost)]">Nenhum vendedor ativo nesta loja — você ainda pode cadastrar a meta da loja.</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse">
@@ -191,7 +213,7 @@ export function ConfigMetas({ ctx }: { ctx: CrmCtx }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {dados.vendedores.map((v) => {
+                    {painel.vendedores.map((v) => {
                       const p = vend[v.codigo] ?? { contatos: '', retornos: '' }
                       return (
                         <tr key={v.codigo} className="border-b border-[var(--border)] last:border-0">

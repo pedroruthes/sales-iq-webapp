@@ -1,5 +1,9 @@
 import { useState } from 'react'
+import { LogOut, User } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import Link from '@/lib/Link'
 import { useSession } from '@/lib/next-auth-react'
+import { useAuth } from '@/auth/AuthContext'
 import { cn } from '@/lib/utils'
 
 const PERFIL_LABEL: Record<string, string> = {
@@ -11,9 +15,11 @@ const PERFIL_LABEL: Record<string, string> = {
   vendedora: 'Vendedora',
 }
 
-/** Usuário logado no rodapé do menu lateral (clique mostra nome, e-mail e perfil). */
+/** Usuário logado no rodapé do menu lateral (clique mostra perfil e sair). */
 export function SidebarUser({ compact = false }: { compact?: boolean }) {
   const { data: session } = useSession()
+  const { logout } = useAuth()
+  const queryClient = useQueryClient()
   const [aberto, setAberto] = useState(false)
 
   const perfil = (session?.user as { perfil?: string } | undefined)?.perfil ?? ''
@@ -28,6 +34,16 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
       : `${partesNome[0][0]}${partesNome[partesNome.length - 1][0]}`
   ).toUpperCase()
 
+  const sair = async () => {
+    setAberto(false)
+    queryClient.clear()
+    await logout()
+    window.location.assign('/login')
+  }
+
+  const itemBtn =
+    'flex w-full items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors text-left'
+
   return (
     <div className={cn('relative py-2.5 border-t border-[var(--border)] shrink-0', compact ? 'px-2' : 'px-2.5')}>
       {aberto && (
@@ -35,11 +51,11 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
           <div className="fixed inset-0 z-10" onClick={() => setAberto(false)} />
           <div
             className={cn(
-              'absolute bottom-full mb-2 bg-[var(--surface)] border border-[var(--border)] rounded-2xl py-3 shadow-[var(--shadow-card2)] z-20 overflow-hidden',
+              'absolute bottom-full mb-2 bg-[var(--surface)] border border-[var(--border)] rounded-2xl py-2 shadow-[var(--shadow-card2)] z-20 overflow-hidden',
               compact ? 'left-2 w-64' : 'left-2.5 right-2.5'
             )}
           >
-            <div className="px-4 min-w-0">
+            <div className="px-4 pb-2.5 pt-1.5 min-w-0 border-b border-[var(--border)] mb-1.5">
               <div className="text-[13px] font-semibold text-[var(--ink)] truncate leading-snug" title={nomeCompleto}>
                 {nomeCompleto}
               </div>
@@ -49,6 +65,25 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
               <div className="text-[11px] text-[var(--acc)] font-medium mt-1 leading-normal">
                 {PERFIL_LABEL[perfil] ?? perfil}
               </div>
+            </div>
+
+            <div className="px-1.5 pb-0.5 flex flex-col gap-0.5">
+              <Link
+                href="/dashboard/perfil"
+                onClick={() => setAberto(false)}
+                className={cn(itemBtn, 'text-[var(--ink)] hover:bg-[var(--bg-subtle)]')}
+              >
+                <User className="w-4 h-4 text-[var(--ink-ghost)]" />
+                Meu perfil
+              </Link>
+              <button
+                type="button"
+                onClick={() => { void sair() }}
+                className={cn(itemBtn, 'text-[var(--danger)] hover:bg-[var(--danger-bg)]')}
+              >
+                <LogOut className="w-4 h-4" />
+                Sair
+              </button>
             </div>
           </div>
         </>
@@ -82,7 +117,6 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
             </div>
           )}
         </button>
-
       </div>
     </div>
   )

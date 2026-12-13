@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Trophy, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Trophy, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { Card, SectionTitle } from '@/components/ui'
 import { fmt, cn, upperNome } from '@/lib/utils'
 
@@ -68,8 +68,18 @@ export function RankingClientes({ dados }: { dados: Cliente[] }) {
             <button
               type="button"
               disabled={pageSafe <= 0}
+              onClick={() => setPage(0)}
+              className="filter-trigger !h-9 !px-3 disabled:opacity-40"
+              aria-label="Primeira página"
+            >
+              <ChevronsLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              disabled={pageSafe <= 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               className="filter-trigger !h-9 !px-3 disabled:opacity-40"
+              aria-label="Página anterior"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -81,8 +91,18 @@ export function RankingClientes({ dados }: { dados: Cliente[] }) {
               disabled={pageSafe >= totalPages - 1}
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               className="filter-trigger !h-9 !px-3 disabled:opacity-40"
+              aria-label="Próxima página"
             >
               <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              disabled={pageSafe >= totalPages - 1}
+              onClick={() => setPage(totalPages - 1)}
+              className="filter-trigger !h-9 !px-3 disabled:opacity-40"
+              aria-label="Última página"
+            >
+              <ChevronsRight className="w-4 h-4" />
             </button>
           </div>
         </div>

@@ -79,8 +79,19 @@ export function MetaContatoRetorno({
     if (!chave) { setDados(null); setCarregando(false); return }
     setCarregando(prev => prev || !dados)
     axios.get('/api/crm/metas', { params: { filiais: chave } })
-      .then(r => setDados(r.data))
-      .catch(() => setDados(null))
+      .then(r => setDados(r.data ?? null))
+      .catch(() => {
+        // Mantém estrutura vazia para não bloquear o CTA de cadastro
+        setDados({
+          referencia: new Date().toISOString().slice(0, 10),
+          inicioMes: '',
+          inicioSemana: '',
+          janelaRetornoDias: 7,
+          diasUteis: { mes: 0, semana: 0, ateHoje: 0 },
+          lojas: [],
+          vendedores: [],
+        })
+      })
       .finally(() => setCarregando(false))
   }, [chave, versao])
 
@@ -115,8 +126,21 @@ export function MetaContatoRetorno({
 
       {carregando ? (
         <div className="text-center py-6 text-[13px] text-[var(--ink-ghost)]">Carregando…</div>
-      ) : !dados ? (
-        <div className="text-center py-6 text-[13px] text-[var(--ink-ghost)]">Não foi possível carregar as metas de CRM.</div>
+      ) : lojas.length === 0 && vendedores.length === 0 ? (
+        <div className="text-center py-8 flex flex-col items-center gap-3">
+          <p className="text-[13px] text-[var(--ink-ghost)] max-w-md">
+            Ainda não há metas de CRM para exibir. Cadastre para acompanhar o progresso.
+          </p>
+          {onConfigurarMetas && (
+            <button
+              type="button"
+              onClick={onConfigurarMetas}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[var(--acc)] text-white text-[13px] font-medium hover:opacity-90 transition-opacity"
+            >
+              <Settings2 className="w-3.5 h-3.5" /> Cadastrar metas
+            </button>
+          )}
+        </div>
       ) : (
         <div className="flex flex-col gap-4">
           <p className="text-[12px] text-[var(--ink-ghost)]">

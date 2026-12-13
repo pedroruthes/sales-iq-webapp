@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Moon, MessageCircle, Mail, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react'
+import { Moon, MessageCircle, Mail, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, AlertTriangle } from 'lucide-react'
 import { Card, SectionTitle, Badge } from '@/components/ui'
 import { fmt, cn, upperNome } from '@/lib/utils'
 import { format } from 'date-fns'
@@ -101,8 +101,14 @@ export function ClientesDormentes({ dados, titulo = 'Clientes dormentes' }: { da
             {(pagina - 1) * POR_PAGINA + 1}–{Math.min(pagina * POR_PAGINA, dados.length)} de {dados.length}
           </span>
           <div className="flex items-center gap-1">
-            <button onClick={() => setPagina(p => Math.max(1, p - 1))} disabled={pagina === 1}
-              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors">
+            <button type="button" onClick={() => setPagina(1)} disabled={pagina === 1}
+              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors"
+              aria-label="Primeira página">
+              <ChevronsLeft className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
+            </button>
+            <button type="button" onClick={() => setPagina(p => Math.max(1, p - 1))} disabled={pagina === 1}
+              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors"
+              aria-label="Página anterior">
               <ChevronLeft className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
             </button>
             {Array.from({ length: Math.min(totalPaginas, 5) }, (_, i) => {
@@ -111,16 +117,22 @@ export function ClientesDormentes({ dados, titulo = 'Clientes dormentes' }: { da
                 : pagina >= totalPaginas - 2 ? totalPaginas - 4 + i
                 : pagina - 2 + i
               return (
-                <button key={pg} onClick={() => setPagina(pg)}
+                <button key={pg} type="button" onClick={() => setPagina(pg)}
                   className={cn('w-7 h-7 flex items-center justify-center rounded-lg text-[12px] font-medium transition-colors',
                     pg === pagina ? 'bg-[var(--acc)] text-white' : 'border border-[var(--border)] text-[var(--ink-ghost)] hover:border-[var(--acc-border)]')}>
                   {pg}
                 </button>
               )
             })}
-            <button onClick={() => setPagina(p => Math.min(totalPaginas, p + 1))} disabled={pagina === totalPaginas}
-              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors">
+            <button type="button" onClick={() => setPagina(p => Math.min(totalPaginas, p + 1))} disabled={pagina === totalPaginas}
+              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors"
+              aria-label="Próxima página">
               <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
+            </button>
+            <button type="button" onClick={() => setPagina(totalPaginas)} disabled={pagina === totalPaginas}
+              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors"
+              aria-label="Última página">
+              <ChevronsRight className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
             </button>
           </div>
         </div>

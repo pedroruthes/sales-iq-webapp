@@ -36,7 +36,7 @@ export function FilaTab({ ctx }: { ctx: CrmCtx }) {
   const [busca, setBusca] = useState('')
   const [buscaDeb, setBuscaDeb] = useState('')
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(25)
+  const [pageSize, setPageSize] = useState(10)
 
   const [itens, setItens] = useState<ItemFila[]>([])
   const [total, setTotal] = useState(0)

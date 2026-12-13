@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export const ADMIN_PAGE_SIZE = 10
@@ -35,6 +35,9 @@ export function AdminTableFooter({
     return page - 2 + i
   })
 
+  const btn =
+    'w-8 h-8 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors'
+
   return (
     <div className="flex items-center justify-between gap-3 flex-wrap">
       <span className="text-[13px] text-[var(--ink-ghost)]">
@@ -47,13 +50,10 @@ export function AdminTableFooter({
 
       {totalPages > 1 && (
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => onPageChange(Math.max(1, page - 1))}
-            disabled={page === 1}
-            className="w-8 h-8 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors"
-            aria-label="Página anterior"
-          >
+          <button type="button" onClick={() => onPageChange(1)} disabled={page === 1} className={btn} aria-label="Primeira página">
+            <ChevronsLeft className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
+          </button>
+          <button type="button" onClick={() => onPageChange(Math.max(1, page - 1))} disabled={page === 1} className={btn} aria-label="Página anterior">
             <ChevronLeft className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
           </button>
           {pages.map((pg) => (
@@ -71,14 +71,11 @@ export function AdminTableFooter({
               {pg}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-            disabled={page === totalPages}
-            className="w-8 h-8 flex items-center justify-center rounded-lg border border-[var(--border)] disabled:opacity-40 hover:border-[var(--acc-border)] transition-colors"
-            aria-label="Próxima página"
-          >
+          <button type="button" onClick={() => onPageChange(Math.min(totalPages, page + 1))} disabled={page === totalPages} className={btn} aria-label="Próxima página">
             <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
+          </button>
+          <button type="button" onClick={() => onPageChange(totalPages)} disabled={page === totalPages} className={btn} aria-label="Última página">
+            <ChevronsRight className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
           </button>
         </div>
       )}

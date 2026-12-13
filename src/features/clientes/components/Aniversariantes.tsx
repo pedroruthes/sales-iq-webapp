@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Cake, Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, MessageCircle, Mail } from 'lucide-react'
+import { Cake, Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, MessageCircle, Mail } from 'lucide-react'
 import { Card, SectionTitle } from '@/components/ui'
 import { cn, upperNome } from '@/lib/utils'
 import { format } from 'date-fns'
@@ -243,9 +243,18 @@ export function Aniversariantes({ filiais }: Props) {
           </span>
           <div className="flex items-center gap-1">
             <button
+              onClick={() => setPagina(1)}
+              disabled={pagina === 1}
+              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] hover:border-[var(--acc-border)] disabled:opacity-40 transition-colors"
+              aria-label="Primeira página"
+            >
+              <ChevronsLeft className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
+            </button>
+            <button
               onClick={() => setPagina((p) => Math.max(1, p - 1))}
               disabled={pagina === 1}
               className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] hover:border-[var(--acc-border)] disabled:opacity-40 transition-colors"
+              aria-label="Página anterior"
             >
               <ChevronLeft className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
             </button>
@@ -273,8 +282,17 @@ export function Aniversariantes({ filiais }: Props) {
               onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
               disabled={pagina === totalPaginas}
               className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] hover:border-[var(--acc-border)] disabled:opacity-40 transition-colors"
+              aria-label="Próxima página"
             >
               <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
+            </button>
+            <button
+              onClick={() => setPagina(totalPaginas)}
+              disabled={pagina === totalPaginas}
+              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] hover:border-[var(--acc-border)] disabled:opacity-40 transition-colors"
+              aria-label="Última página"
+            >
+              <ChevronsRight className="w-3.5 h-3.5 text-[var(--ink-ghost)]" />
             </button>
           </div>
         </div>

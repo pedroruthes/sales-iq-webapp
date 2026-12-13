@@ -201,7 +201,7 @@ export function CrmModelosPanel({ ctx }: { ctx: CrmCtx }) {
           />
         </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3">
           {visiveis.map((m) => {
             const cor = corDoModelo(m)
             const Icone = iconeDe(m)

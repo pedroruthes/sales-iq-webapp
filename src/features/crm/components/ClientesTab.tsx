@@ -12,7 +12,7 @@ import type { ClienteCrm, CrmCtx } from '../types'
 import {
   aplicarModelo, linkWhatsapp, MESES, telefoneFormatado,
 } from '../lib/crmUi'
-import { Avatar, Chips, inputCompacto, ResultadoBadge, Vazio } from './CrmWidgets'
+import { Avatar, inputCompacto, ResultadoBadge, Vazio } from './CrmWidgets'
 import { ClienteModal } from './ClienteModal'
 import { Paginacao } from './Paginacao'
 
@@ -79,7 +79,7 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
   const [ordem, setOrdem] = useState<Ordem>('padrao')
   const [modeloId, setModeloId] = useState('')
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(25)
+  const [pageSize, setPageSize] = useState(10)
 
   const [lista, setLista] = useState<ClienteCrm[]>([])
   const [total, setTotal] = useState(0)
@@ -165,78 +165,93 @@ export function ClientesTab({ ctx, segmentoInicial }: { ctx: CrmCtx; segmentoIni
     } catch { /* não bloqueia o contato */ }
   }
 
-  const segBtn = (id: Segmento, label: string, Icon: React.ComponentType<{ className?: string }>) => (
-    <button
-      key={id}
-      type="button"
-      onClick={() => setSegmento(id)}
-      className={cn(
-        'flex items-center gap-2 px-4 h-10 rounded-[10px] text-[13px] font-medium transition-all',
-        segmento === id
-          ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]'
-          : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]'
-      )}
-    >
-      <Icon className="w-4 h-4" /> {label}
-    </button>
-  )
+  const segmentos: { id: Segmento; label: string; desc: string; Icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'aniversariantes', label: 'Aniversariantes', desc: 'Parabenizar no período', Icon: Cake },
+    { id: 'inativos', label: 'Inativos', desc: 'Recuperar quem parou de comprar', Icon: Moon },
+  ]
 
   return (
     <div className="flex flex-col gap-4">
       <Card padding="sm">
-        {/* Segmento */}
-        <div className="flex items-center gap-3 flex-wrap mb-3">
-          <div className="inline-flex gap-1 bg-[var(--bg-subtle)] p-1 rounded-xl">
-            {segBtn('aniversariantes', 'Aniversariantes', Cake)}
-            {segBtn('inativos', 'Inativos e recuperação', Moon)}
-          </div>
-          <p className="text-[12px] text-[var(--ink-ghost)] flex-1 min-w-[220px]">
-            {segmento === 'aniversariantes'
-              ? 'Clientes com aniversário no período escolhido. Parabenize e ofereça algo especial.'
-              : 'Clientes que não compram há algum tempo. Contate para trazê-los de volta.'}
-          </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+          {segmentos.map(({ id, label, desc, Icon }) => {
+            const ativo = segmento === id
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSegmento(id)}
+                className={cn(
+                  'flex items-start gap-3 p-3 rounded-xl border text-left transition-all',
+                  ativo
+                    ? 'border-[var(--acc-border)] bg-[var(--acc-pale)] shadow-[var(--shadow-card)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--acc-border)]'
+                )}
+              >
+                <span className={cn(
+                  'w-9 h-9 rounded-lg flex items-center justify-center shrink-0',
+                  ativo ? 'bg-[var(--acc)] text-white' : 'bg-[var(--bg-subtle)] text-[var(--ink-ghost)]'
+                )}>
+                  <Icon className="w-4 h-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className={cn('block text-[13px] font-semibold', ativo ? 'text-[var(--acc)]' : 'text-[var(--ink)]')}>{label}</span>
+                  <span className="block text-[12px] text-[var(--ink-ghost)] mt-0.5">{desc}</span>
+                </span>
+              </button>
+            )
+          })}
         </div>
 
-        {/* Período/data + filtros na mesma linha e mesma altura */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {segmento === 'aniversariantes' ? (
-            <>
-              <Chips value={periodo} onChange={setPeriodo} opcoes={PERIODOS} />
-              {periodo === 'mes_especifico' && (
-                <select value={mes} onChange={(e) => setMes(Number(e.target.value))} className={cn(inputCompacto, '!w-auto')}>
-                  {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-                </select>
-              )}
-            </>
-          ) : (
-            <DiasSemCompraFilter value={dias} onChange={setDias} compact />
-          )}
-          <div className="relative flex-1 min-w-[180px] max-w-[280px]">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-ghost)]" />
+        <div className="flex flex-col gap-3">
+          <div className="relative w-full">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-ghost)]" />
             <input
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar por nome, telefone ou código"
-              className={cn(inputCompacto, 'pl-9')}
+              className={cn(inputCompacto, 'pl-10 !h-11 !text-[14px] w-full')}
             />
             {busca && (
-              <button type="button" onClick={() => setBusca('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--ink-ghost)] hover:text-[var(--ink)]" aria-label="Limpar busca">
-                <X className="w-3.5 h-3.5" />
+              <button type="button" onClick={() => setBusca('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--ink-ghost)] hover:text-[var(--ink)]" aria-label="Limpar busca">
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
-          <select value={contato} onChange={(e) => setContato(e.target.value as FiltroContato)} className={cn(inputCompacto, '!w-auto')}>
-            <option value="todos">Todos os clientes</option>
-            <option value="pendentes">Ainda não contatados</option>
-            <option value="contatados">Já contatados</option>
-          </select>
-          <select value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className={cn(inputCompacto, '!w-auto')}>
-            {ORDENS[segmento].map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-          </select>
-          <label className="flex items-center gap-2 text-[12px] text-[var(--ink-muted)] h-9 px-3 border border-[var(--border)] rounded-[10px] cursor-pointer bg-[var(--surface)]">
-            <input type="checkbox" checked={comContato} onChange={(e) => setComContato(e.target.checked)} className="accent-[var(--acc)]" />
-            Só com celular
-          </label>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {segmento === 'aniversariantes' ? (
+              <>
+                <select
+                  value={periodo}
+                  onChange={(e) => setPeriodo(e.target.value as Periodo)}
+                  className={cn(inputCompacto, '!w-auto min-w-[160px]')}
+                  aria-label="Período do aniversário"
+                >
+                  {PERIODOS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </select>
+                {periodo === 'mes_especifico' && (
+                  <select value={mes} onChange={(e) => setMes(Number(e.target.value))} className={cn(inputCompacto, '!w-auto')} aria-label="Mês">
+                    {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                  </select>
+                )}
+              </>
+            ) : (
+              <DiasSemCompraFilter value={dias} onChange={setDias} compact />
+            )}
+            <select value={contato} onChange={(e) => setContato(e.target.value as FiltroContato)} className={cn(inputCompacto, '!w-auto min-w-[160px]')}>
+              <option value="todos">Todos os clientes</option>
+              <option value="pendentes">Ainda não contatados</option>
+              <option value="contatados">Já contatados</option>
+            </select>
+            <select value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className={cn(inputCompacto, '!w-auto min-w-[180px]')}>
+              {ORDENS[segmento].map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+            <label className="flex items-center gap-2 text-[12px] text-[var(--ink-muted)] h-9 px-3 border border-[var(--border)] rounded-[10px] cursor-pointer bg-[var(--surface)]">
+              <input type="checkbox" checked={comContato} onChange={(e) => setComContato(e.target.checked)} className="accent-[var(--acc)]" />
+              Só com celular
+            </label>
+          </div>
         </div>
       </Card>
 
