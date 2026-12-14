@@ -6,15 +6,11 @@ import { DashboardLayout, isEscopoGrupo } from '@/components/layout'
 import { ErrorBox, FiltroBar, Card, SectionTitle, PageHeader, type Periodo } from '@/components/ui'
 import { MetaStrip }             from '@/features/lojas/components/MetaStrip'
 import { ScorePerformance }      from '@/features/lojas/components/ScorePerformance'
-import { EstoqueMini }           from '@/features/lojas/components/EstoqueMini'
-import { ClientesLojaMini }      from '@/features/lojas/components/ClientesLojaMini'
 import { VendedoresTabela }      from '@/features/vendedores/components/VendedoresTabela'
 import { CardIA }                from '@/features/dashboard/components/CardIA'
 import { LineChart, HoraChart }  from '@/components/charts'
 import { useKPIsFilial, useFaturamentoDiario, useVolumePorHora } from '@/features/vendas/hooks/useVendasData'
 import { useKPIsVendedores }     from '@/features/vendedores/hooks/useVendedoresData'
-import { useCurvaABC, useProdutosParados, useGiroPorGrupo } from '@/features/estoque/hooks/useEstoqueData'
-import { useClientesResumo, useAniversariantes } from '@/features/clientes/hooks/useClientesData'
 import { useFiliais }            from '@/hooks/useFiliais'
 import { useFiliaisAtivas }      from '@/hooks/useFiliaisAtivas'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
@@ -56,11 +52,6 @@ function LojasPageInner() {
   const { data: fatDiario }    = useFaturamentoDiario(filiaisLoja, periodo.inicio, periodo.fim)
   const { data: volHora }      = useVolumePorHora(filiaisLoja, periodo.inicio, periodo.fim)
   const { data: vendedores }   = useKPIsVendedores(filiaisLoja, periodo.inicio, periodo.fim)
-  const { data: abc }          = useCurvaABC(filiaisLoja, periodo.inicio, periodo.fim)
-  const { data: parados }      = useProdutosParados(filiaisLoja, 60)
-  const { data: giro }         = useGiroPorGrupo(filiaisLoja, periodo.inicio, periodo.fim)
-  const { data: resumoClientes } = useClientesResumo(filiaisLoja, periodo.inicio, periodo.fim)
-  const { data: aniversariantes } = useAniversariantes(filiaisLoja, 'semana')
 
   const hasScope = filiaisLoja.length > 0
   const loading = useContentLoading({
@@ -83,10 +74,6 @@ function LojasPageInner() {
 
   // Médias da rede para comparação
   const mediaRedeTM  = kpisRede?.length ? kpisRede.reduce((a,k) => a + k.faturamento, 0) / kpisRede.reduce((a,k) => a + k.totalVendas, 0) : 0
-
-  const giroMedio = giro?.length
-    ? giro.reduce((a: number, g: any) => a + g.giroMensal, 0) / giro.length
-    : 0
 
   if (error) return <DashboardLayout titulo="Lojas"><ErrorBox /></DashboardLayout>
 
@@ -196,31 +183,15 @@ function LojasPageInner() {
               </div>
             )}
 
-            {/* 3 painéis: hora + estoque + clientes */}
-            <div className="grid grid-cols-3 gap-4">
-
-              {/* Volume por hora */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <Card padding="sm">
                 <SectionTitle label="Vendas por hora" />
                 <HoraChart dados={volHora ?? []} />
-                <div className="mt-3">
-                  <SectionTitle label="Faturamento diário" />
-                  <LineChart dados={fatDiario ?? []} altura={80} />
-                </div>
               </Card>
-
-              {/* Estoque resumo */}
-              <EstoqueMini
-                abc={abc ?? []}
-                parados={parados?.length ?? 0}
-                giroMedio={giroMedio}
-              />
-
-              {/* Clientes */}
-              <ClientesLojaMini
-                resumo={resumoClientes}
-                aniversariantes={aniversariantes ?? []}
-              />
+              <Card padding="sm">
+                <SectionTitle label="Faturamento diário" />
+                <LineChart dados={fatDiario ?? []} altura={180} />
+              </Card>
             </div>
 
             {/* Card de IA */}

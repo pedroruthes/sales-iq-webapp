@@ -34,11 +34,11 @@ import {
   type UserForm,
 } from '@/types/admin'
 
-const ABAS: { id: AdminAba; icon: typeof Building2; label: string }[] = [
-  { id: 'grupos', icon: Building2, label: 'Grupos' },
-  { id: 'usuarios', icon: Users, label: 'Usuários' },
-  { id: 'sync', icon: Radio, label: 'Filiais' },
-  { id: 'perfis', icon: Shield, label: 'Perfis' },
+const ABAS: { id: AdminAba; icon: typeof Building2; label: string; dica: string }[] = [
+  { id: 'grupos', icon: Building2, label: 'Grupos', dica: 'Uma rede de lojas. Abra o grupo para ver lojas e quem acessa.' },
+  { id: 'usuarios', icon: Users, label: 'Usuários', dica: 'Quem entra no sistema e a qual grupo pertence.' },
+  { id: 'sync', icon: Radio, label: 'Filiais', dica: 'Lojas ligadas ao agente que envia vendas e estoque.' },
+  { id: 'perfis', icon: Shield, label: 'Perfis', dica: 'O que cada perfil pode ver, criar, editar e excluir.' },
 ]
 
 function abaFromUrl(): AdminAba {
@@ -534,7 +534,7 @@ export default function AdminPage() {
   return (
     <DashboardLayout
       titulo="Administração"
-      subtitulo="Painel administrativo do sistema"
+      subtitulo={ABAS.find((a) => a.id === aba)?.dica ?? 'Grupos, pessoas, lojas e permissões'}
       loading={loading && tenants.length === 0 && usuarios.length === 0}
     >
       <AdminToast message={toastMsg} tipo={toastTipo} />

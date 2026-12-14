@@ -25,7 +25,6 @@ type Row = {
   atual: number
   anterior: number
   variacao: number
-  pctVsAnt: number
 }
 
 function FatTooltip({ active, payload }: any) {
@@ -73,14 +72,12 @@ export function FaturamentoPorLoja({ kpisAtual, kpisAnterior }: Props) {
       const anterior = num(ant?.faturamento)
       const nome = k.nomeFilial || k.codigoFilial
       const variacao = anterior > 0 ? ((atual - anterior) / anterior) * 100 : atual > 0 ? 100 : 0
-      const pctVsAnt = anterior > 0 ? (atual / anterior) * 100 : atual > 0 ? 100 : 0
       return {
         nome,
         nomeCurto: nome.length > 12 ? `${nome.slice(0, 10)}…` : nome,
         atual,
         anterior,
         variacao,
-        pctVsAnt,
       }
     })
 
@@ -91,7 +88,7 @@ export function FaturamentoPorLoja({ kpisAtual, kpisAnterior }: Props) {
       <div className="mb-2">
         <SectionTitle label="Faturamento por loja" icon={Store} className="mb-1" />
         <p className="text-[12px] text-[var(--ink-ghost)]">
-          Barras atual × anterior · progresso vs período anterior
+          Do maior para o menor no período
         </p>
       </div>
 
@@ -131,46 +128,6 @@ export function FaturamentoPorLoja({ kpisAtual, kpisAnterior }: Props) {
           <Bar dataKey="atual" name="Atual" fill="#6c5ce7" radius={[0, 4, 4, 0]} barSize={9} />
         </BarChart>
       </ResponsiveContainer>
-
-      <div className="mt-3 pt-3 border-t border-[var(--border)] flex flex-col gap-2">
-        <div className="text-[11px] text-[var(--ink-ghost)] uppercase tracking-wide font-medium">
-          Progresso vs período anterior
-        </div>
-        {data.map((row) => {
-          const barPct = Math.min(row.pctVsAnt, 100)
-          const acima = row.pctVsAnt >= 100
-          return (
-            <div key={row.nome} className="flex items-center gap-2.5">
-              <div className="w-[7rem] shrink-0 text-[11px] text-[var(--ink-muted)] truncate" title={row.nome}>
-                {row.nome}
-              </div>
-              <div className="flex-1 h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden relative">
-                <div
-                  className={cn(
-                    'h-full rounded-full transition-all',
-                    acima ? 'bg-[var(--success)]' : row.pctVsAnt >= 80 ? 'bg-[var(--warn)]' : 'bg-[var(--danger)]'
-                  )}
-                  style={{ width: `${Math.max(barPct, 3)}%`, opacity: 0.85 }}
-                />
-                {acima && row.pctVsAnt > 100 && (
-                  <div
-                    className="absolute inset-y-0 left-0 bg-[var(--success)]/25 rounded-full"
-                    style={{ width: '100%' }}
-                  />
-                )}
-              </div>
-              <div
-                className={cn(
-                  'w-14 text-right text-[11px] font-semibold tabular-nums shrink-0',
-                  acima ? 'text-[var(--success)]' : row.variacao >= 0 ? 'text-[var(--ink)]' : 'text-[var(--danger)]'
-                )}
-              >
-                {fmt.percent(row.pctVsAnt, 0)}
-              </div>
-            </div>
-          )
-        })}
-      </div>
     </Card>
   )
 }

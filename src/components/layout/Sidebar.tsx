@@ -47,7 +47,6 @@ const NAV: NavGroup[] = [
   ]},
   { id: 'inteligencia', label: 'Inteligência', icon: Sparkles, perfis: SEM_VEND, items: [
     { label: 'IA & Insights',  href: '/dashboard/ia',             badge: 'Novo', badgeColor: 'success', perfis: SEM_VEND },
-    { label: 'Curva ABC',      href: '/dashboard/estoque',        perfis: TODOS    },
     { label: 'OTB',            href: '/dashboard/estoque/otb',    soon: true,   perfis: SEM_VEND },
     { label: 'Transferências', href: '/dashboard/transferencias', perfis: SEM_VEND },
   ]},

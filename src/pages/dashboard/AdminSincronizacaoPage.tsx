@@ -221,7 +221,7 @@ export default function SincronizacaoPage() {
 
   if (!user.ready) {
     return (
-      <DashboardLayout titulo="Sincronização" subtitulo="Saúde do Sync Agent em cada loja" loading>
+      <DashboardLayout titulo="Sincronização" subtitulo="Se cada loja está enviando vendas e estoque" loading>
         {null}
       </DashboardLayout>
     )
@@ -233,7 +233,7 @@ export default function SincronizacaoPage() {
   return (
     <DashboardLayout
       titulo="Sincronização"
-      subtitulo="Saúde do Sync Agent em cada loja"
+      subtitulo="Se cada loja está enviando vendas e estoque"
       loading={loading && lojas.length === 0}
       actions={
         <Button variant="secondary" size="lg" onClick={() => { setLoading(true); carregar() }}>

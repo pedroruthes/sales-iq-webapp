@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { DashboardLayout } from '@/components/layout'
-import { Card, SectionTitle, Badge } from '@/components/ui'
+import { Button, Modal } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { fmt, cn } from '@/lib/utils'
 import {
@@ -31,140 +31,128 @@ const ABAS = [
   { id: 'concluida',  label: 'Concluídas' },
 ]
 
-function CardTransferencia({ t, onAction, perfil }: { t: any; onAction: (id: number, action: string) => void; perfil: string }) {
-  const [itensAbertos, setItensAbertos] = useState(false)
+function acoesDa(t: any, perfil: string) {
   const status = t.STATUS as Status
-  const cfg    = STATUS_CONFIG[status] ?? STATUS_CONFIG.sugerida
-  const Icon   = cfg.icon
+  const podeAprovar = ['supervisora', 'dono_grupo', 'proprietario', 'admin', 'gerente_grupo', 'gerente_loja'].includes(perfil) && status === 'sugerida'
+  return {
+    podeAprovar,
+    podeIniciar: status === 'aprovada',
+    podeEnviar: status === 'em_execucao',
+    podeReceber: status === 'enviada',
+    podeCancelar: ['sugerida', 'aprovada'].includes(status),
+  }
+}
 
-  const podeAprovar    = ['supervisora', 'dono_grupo', 'proprietario', 'admin', 'gerente_grupo', 'gerente_loja'].includes(perfil) && status === 'sugerida'
-  const podeIniciar    = status === 'aprovada'
-  const podeEnviar     = status === 'em_execucao'
-  const podeReceber    = status === 'enviada'
-  const podeCancelar   = ['sugerida', 'aprovada'].includes(status)
+function LinhaTransferencia({ t, onOpen }: { t: any; onOpen: (t: any) => void }) {
+  const status = t.STATUS as Status
+  const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.sugerida
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(t)}
+      className="w-full text-left bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-3 hover:border-[var(--acc-border)] transition-colors flex items-center gap-3"
+    >
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[13px] font-medium text-[var(--ink)] truncate">
+            {t.NOME_ORIGEM ?? t.FILIAL_ORIGEM}
+          </span>
+          <ArrowRightLeft className="w-3.5 h-3.5 text-[var(--ink-ghost)] shrink-0" />
+          <span className="text-[13px] font-medium text-[var(--ink)] truncate">
+            {t.NOME_DESTINO ?? t.FILIAL_DESTINO}
+          </span>
+          {t.SCORE_URGENCIA >= 8 && (
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-red-100 text-red-700">Urgente</span>
+          )}
+        </div>
+        <div className="mt-0.5 text-[12px] text-[var(--ink-ghost)]">
+          {t.PROTOCOLO} · {t.QTD_ITENS ?? 0} itens · {fmt.currencyShort(t.VALOR_TOTAL ?? 0)}
+        </div>
+      </div>
+      <span className={cn('shrink-0 text-[12px] font-medium px-2 py-0.5 rounded-full border', cfg.cor)}>
+        {cfg.label}
+      </span>
+    </button>
+  )
+}
+
+function ModalTransferencia({
+  t, perfil, onClose, onAction,
+}: {
+  t: any
+  perfil: string
+  onClose: () => void
+  onAction: (id: number, action: string) => void
+}) {
+  const status = t.STATUS as Status
+  const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.sugerida
+  const acoes = acoesDa(t, perfil)
+  const agir = (action: string) => {
+    onAction(t.ID, action)
+    if (action !== 'ver_documento') onClose()
+  }
 
   return (
-    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-[var(--shadow-card)] overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--border)]">
-        <div className={cn('w-7 h-7 rounded-lg flex items-center justify-center shrink-0',
-          status === 'sugerida' ? 'bg-purple-100' : status === 'concluida' ? 'bg-green-100' : 'bg-[var(--acc-pale)]')}>
-          <Icon className={cn('w-3.5 h-3.5', status === 'sugerida' ? 'text-purple-600' : status === 'concluida' ? 'text-green-600' : 'text-[var(--acc)]')} />
+    <Modal
+      open
+      onClose={onClose}
+      size="lg"
+      title={`${t.NOME_ORIGEM ?? t.FILIAL_ORIGEM} → ${t.NOME_DESTINO ?? t.FILIAL_DESTINO}`}
+      subtitle={t.PROTOCOLO}
+      footer={
+        <>
+          {acoes.podeCancelar && (
+            <Button variant="secondary" size="md" onClick={() => agir('cancelar')}>
+              <X className="w-3.5 h-3.5" /> Cancelar
+            </Button>
+          )}
+          <Button variant="secondary" size="md" onClick={() => agir('ver_documento')}>
+            <FileText className="w-3.5 h-3.5" /> Documento
+          </Button>
+          {acoes.podeAprovar && (
+            <Button variant="primary" size="md" onClick={() => agir('aprovar')}>
+              <CheckCircle className="w-3.5 h-3.5" /> Aprovar
+            </Button>
+          )}
+          {acoes.podeIniciar && (
+            <Button variant="primary" size="md" onClick={() => agir('iniciar_execucao')}>
+              <Package className="w-3.5 h-3.5" /> Separar
+            </Button>
+          )}
+          {acoes.podeEnviar && (
+            <Button variant="primary" size="md" onClick={() => agir('confirmar_envio')}>
+              <Truck className="w-3.5 h-3.5" /> Enviar
+            </Button>
+          )}
+          {acoes.podeReceber && (
+            <Button variant="primary" size="md" onClick={() => agir('confirmar_recebimento')}>
+              <CheckCircle className="w-3.5 h-3.5" /> Receber
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className={cn('text-[12px] font-medium px-2 py-0.5 rounded-full border', cfg.cor)}>{cfg.label}</span>
+          <span className="text-[13px] text-[var(--ink-muted)]">
+            Urgência {t.SCORE_URGENCIA ?? 0}/10
+          </span>
+          <span className="text-[13px] text-[var(--success)] font-medium">
+            +{fmt.currencyShort(t.PREVISAO_RECEITA ?? 0)} previstos
+          </span>
         </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-mono font-medium text-[var(--ink-ghost)]">{t.PROTOCOLO}</span>
-            <span className={cn('text-[13px] font-medium px-2 py-0.5 rounded-full border', cfg.cor)}>
-              {cfg.label}
-            </span>
-            {t.SCORE_URGENCIA >= 8 && (
-              <span className="text-[13px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200">
-                Urgente
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-1.5 mt-0.5 text-[13px] text-[var(--ink-muted)]">
-            <span className="font-medium">{t.NOME_ORIGEM ?? t.FILIAL_ORIGEM}</span>
-            <ArrowRightLeft className="w-3 h-3 text-[var(--ink-ghost)]" />
-            <span className="font-medium">{t.NOME_DESTINO ?? t.FILIAL_DESTINO}</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="text-right">
-            <div className="text-[13px] font-medium text-[var(--ink)]">{t.QTD_ITENS ?? 0} SKUs</div>
-            <div className="text-[12px] text-[var(--ink-ghost)]">{fmt.currencyShort(t.VALOR_TOTAL ?? 0)} em custo</div>
-          </div>
+        {t.MOTIVO && (
+          <p className="text-[13px] text-[var(--ink-muted)] leading-relaxed bg-[var(--bg-subtle)] rounded-xl px-3 py-2.5">
+            {t.MOTIVO}
+          </p>
+        )}
+        <div>
+          <div className="text-[12px] font-medium text-[var(--ink-ghost)] mb-2">Itens ({t.QTD_ITENS ?? 0})</div>
+          <ItensTransferencia idTransferencia={t.ID} />
         </div>
       </div>
-
-      {/* Métricas rápidas */}
-      <div className="grid grid-cols-3 gap-0 border-b border-[var(--border)]">
-        <div className="px-4 py-2.5 border-r border-[var(--border)]">
-          <div className="text-[13px] text-[var(--ink-ghost)] uppercase tracking-wide mb-0.5">Score urgência</div>
-          <div className={cn('text-[14px] font-semibold',
-            (t.SCORE_URGENCIA ?? 0) >= 8 ? 'text-[var(--danger)]' :
-            (t.SCORE_URGENCIA ?? 0) >= 5 ? 'text-[var(--warn)]' : 'text-[var(--success)]')}>
-            {t.SCORE_URGENCIA ?? 0}/10
-          </div>
-        </div>
-        <div className="px-4 py-2.5 border-r border-[var(--border)]">
-          <div className="text-[13px] text-[var(--ink-ghost)] uppercase tracking-wide mb-0.5">Previsão receita</div>
-          <div className="text-[14px] font-semibold text-[var(--success)]">
-            +{fmt.currencyShort(t.PREVISAO_RECEITA ?? 0)}
-          </div>
-        </div>
-        <div className="px-4 py-2.5">
-          <div className="text-[13px] text-[var(--ink-ghost)] uppercase tracking-wide mb-0.5">Gerado em</div>
-          <div className="text-[13px] text-[var(--ink-muted)]">
-            {t.CRIADO_EM ? new Date(t.CRIADO_EM).toLocaleDateString('pt-BR') : '—'}
-          </div>
-        </div>
-      </div>
-
-      {/* Motivo IA */}
-      {t.MOTIVO && (
-        <div className="px-4 py-2.5 bg-purple-50 border-b border-purple-100">
-          <div className="flex items-start gap-2">
-            <Sparkles className="w-3 h-3 text-purple-500 shrink-0 mt-0.5" />
-            <p className="text-[12px] text-purple-700 leading-relaxed">{t.MOTIVO}</p>
-          </div>
-        </div>
-      )}
-
-      {/* Itens sob demanda — evita N+1 ao listar transferências */}
-      <div className="px-4 py-3 bg-[var(--bg-subtle)] border-b border-[var(--border)]">
-        <button
-          type="button"
-          onClick={() => setItensAbertos((v) => !v)}
-          className="text-[12px] text-[var(--ink-ghost)] uppercase tracking-wide font-medium mb-0 hover:text-[var(--acc)] transition-colors"
-        >
-          {itensAbertos ? '▾' : '▸'} Itens da ocorrência ({t.QTD_ITENS ?? 0})
-        </button>
-        {itensAbertos && (
-          <div className="mt-2">
-            <ItensTransferencia idTransferencia={t.ID} />
-          </div>
-        )}
-      </div>
-
-      {/* Ações */}
-      <div className="flex items-center gap-2 px-4 py-2.5">
-        {podeAprovar && (
-          <button onClick={() => onAction(t.ID, 'aprovar')}
-            className="flex items-center gap-1.5 px-3 h-7 bg-[var(--acc)] hover:opacity-90 rounded-lg text-[12px] text-white font-medium transition-colors">
-            <CheckCircle className="w-3 h-3" /> Aprovar transferência
-          </button>
-        )}
-        {podeIniciar && (
-          <button onClick={() => onAction(t.ID, 'iniciar_execucao')}
-            className="flex items-center gap-1.5 px-3 h-7 bg-[var(--acc)] hover:opacity-90 rounded-lg text-[12px] text-white font-medium transition-colors">
-            <Package className="w-3 h-3" /> Iniciar separação
-          </button>
-        )}
-        {podeEnviar && (
-          <button onClick={() => onAction(t.ID, 'confirmar_envio')}
-            className="flex items-center gap-1.5 px-3 h-7 bg-[var(--acc)] hover:opacity-90 rounded-lg text-[12px] text-white font-medium transition-colors">
-            <Truck className="w-3 h-3" /> Confirmar envio
-          </button>
-        )}
-        {podeReceber && (
-          <button onClick={() => onAction(t.ID, 'confirmar_recebimento')}
-            className="flex items-center gap-1.5 px-3 h-7 bg-[var(--success)] hover:opacity-90 rounded-lg text-[12px] text-white font-medium transition-colors">
-            <CheckCircle className="w-3 h-3" /> Confirmar recebimento
-          </button>
-        )}
-        <button onClick={() => onAction(t.ID, 'ver_documento')}
-          className="flex items-center gap-1.5 px-3 h-7 bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--acc-border)] rounded-lg text-[12px] text-[var(--ink-muted)] font-medium transition-colors ml-auto">
-          <FileText className="w-3 h-3" /> Ver documento
-        </button>
-        {podeCancelar && (
-          <button onClick={() => onAction(t.ID, 'cancelar')}
-            className="flex items-center gap-1.5 px-3 h-7 bg-[var(--surface)] border border-[var(--border)] hover:border-red-300 hover:text-[var(--danger)] rounded-lg text-[12px] text-[var(--ink-ghost)] font-medium transition-colors">
-            <X className="w-3 h-3" /> Cancelar
-          </button>
-        )}
-      </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -225,6 +213,7 @@ export default function TransferenciasPage() {
   const [modo, setModo]         = useState<'lista' | 'regras'>('lista')
   const [gerandoIA, setGerandoIA] = useState(false)
   const [toast, setToast]       = useState('')
+  const [aberta, setAberta]     = useState<any>(null)
 
   const { data, isFetching, error } = useQuery({
     queryKey: ['transferencias', aba],
@@ -340,27 +329,6 @@ export default function TransferenciasPage() {
 
         {modo === 'lista' && (
         <>
-        {/* KPIs */}
-        <div className="grid grid-cols-4 gap-3">
-          {[
-            { label: 'Sugestões pendentes', valor: contadores.sugerida, cor: 'text-purple-600', border: 'border-l-purple-500' },
-            { label: 'Aprovadas',           valor: contadores.aprovada,    cor: 'text-blue-600',   border: 'border-l-blue-500' },
-            { label: 'Em execução',         valor: contadores.em_execucao, cor: 'text-amber-600',  border: 'border-l-amber-500' },
-            { label: 'Enviadas',            valor: contadores.enviada,     cor: 'text-cyan-600',   border: 'border-l-cyan-500' },
-          ].map((k, i) => (
-            <div
-              key={i}
-              className={cn(
-                'bg-[var(--surface)] border border-[var(--border)] border-l-4 rounded-xl p-3.5 shadow-[var(--shadow-card)]',
-                k.border
-              )}
-            >
-              <div className="text-[12px] text-[var(--ink-ghost)] font-medium mb-1">{k.label}</div>
-              <div className={cn('text-[18px] font-medium', k.cor)}>{k.valor}</div>
-            </div>
-          ))}
-        </div>
-
         {/* Abas */}
         <div className="flex gap-1 bg-[var(--bg-subtle)] p-1 rounded-xl w-fit">
           {ABAS.map(a => (
@@ -391,11 +359,21 @@ export default function TransferenciasPage() {
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
-            {lista.map((t: any) => (
-              <CardTransferencia key={t.ID} t={t} onAction={handleAction} perfil={user.perfil ?? ''} />
-            ))}
-          </div>
+          <>
+            <div className="flex flex-col gap-2">
+              {lista.map((t: any) => (
+                <LinhaTransferencia key={t.ID} t={t} onOpen={setAberta} />
+              ))}
+            </div>
+            {aberta && (
+              <ModalTransferencia
+                t={aberta}
+                perfil={user.perfil ?? ''}
+                onClose={() => setAberta(null)}
+                onAction={handleAction}
+              />
+            )}
+          </>
         )}
         </>
         )}

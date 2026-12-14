@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { BarChart3 } from 'lucide-react'
 import { Card, SectionTitle, Badge } from '@/components/ui'
+import { Paginacao } from '@/components/Paginacao'
 import { fmt, cn } from '@/lib/utils'
 import { GradeTamanhos, type TamanhoEstoque } from './GradeTamanhos'
 import {
@@ -49,6 +50,8 @@ function recalcularABC(items: ItemABC[]): ItemABC[] {
 
 export function CurvaABCTabela({ dados }: Props) {
   const [filtros, setFiltros] = useEstoqueFiltros()
+  const [pagina, setPagina] = useState(1)
+  const [porPagina, setPorPagina] = useState(25)
   const filtradosBrutos = filtrarEstoqueItems(dados, filtros)
   const temFiltro =
     !!filtros.busca.trim() ||
@@ -60,6 +63,14 @@ export function CurvaABCTabela({ dados }: Props) {
     () => (temFiltro ? recalcularABC(filtradosBrutos) : filtradosBrutos),
     [filtradosBrutos, temFiltro]
   )
+  const filtroKey = `${dados.length}|${filtros.busca}|${filtros.cor}|${filtros.grupo}|${filtros.tamanhos.join(',')}`
+  const [chaveVista, setChaveVista] = useState(filtroKey)
+  if (filtroKey !== chaveVista) {
+    setChaveVista(filtroKey)
+    setPagina(1)
+  }
+  const paginaAtual = filtroKey === chaveVista ? pagina : 1
+  const paginaItens = filtrados.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina)
 
   const qtdA = filtrados.filter(d => d.curva === 'A').length
   const qtdB = filtrados.filter(d => d.curva === 'B').length
@@ -122,7 +133,7 @@ export function CurvaABCTabela({ dados }: Props) {
               </tr>
             </thead>
             <tbody>
-              {filtrados.slice(0, 100).map(item => {
+              {paginaItens.map(item => {
                 const corLabel = item.DESC_COR_PRODUTO || item.COR_PRODUTO || '—'
                 return (
                   <tr key={`${item.filial ?? ''}-${item.PRODUTO}-${item.COR_PRODUTO ?? ''}`}
@@ -174,6 +185,14 @@ export function CurvaABCTabela({ dados }: Props) {
             </tbody>
           </table>
         </div>
+        <Paginacao
+          total={filtrados.length}
+          page={paginaAtual}
+          pageSize={porPagina}
+          onPage={setPagina}
+          onPageSize={(n) => { setPorPagina(n); setPagina(1) }}
+          noun={{ singular: 'produto', plural: 'produtos' }}
+        />
       </Card>
     </div>
   )

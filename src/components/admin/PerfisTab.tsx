@@ -144,12 +144,7 @@ export function PerfisTab() {
             Perfis e permissões
           </h2>
           <p className="text-[13px] text-[var(--ink-muted)] mt-1 leading-relaxed">
-            Defina o que cada perfil pode fazer em cada módulo do sistema.
-            Use os interruptores para liberar ou bloquear <strong className="font-medium text-[var(--ink)]">Visualizar</strong>,{' '}
-            <strong className="font-medium text-[var(--ink)]">Adicionar</strong>,{' '}
-            <strong className="font-medium text-[var(--ink)]">Editar</strong> e{' '}
-            <strong className="font-medium text-[var(--ink)]">Excluir</strong>.
-            Você também pode criar perfis novos sob medida para a sua operação.
+            Escolha um perfil e ligue só o que ele pode fazer. Salve no final.
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

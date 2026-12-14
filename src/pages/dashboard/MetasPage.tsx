@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Target, Building2, Users, Copy, Save, Trash2, Plus, AlertTriangle, CheckCircle, Lock } from 'lucide-react'
+import { Target, Building2, Users, Copy, Save, Trash2, Plus, AlertTriangle, CheckCircle, Lock, Pencil } from 'lucide-react'
 import { DashboardLayout, isEscopoGrupo }  from '@/components/layout'
-import { Card, SectionTitle, Button } from '@/components/ui'
+import { Card, SectionTitle, Button, Modal } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useFiliais }       from '@/hooks/useFiliais'
 import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
@@ -31,15 +31,6 @@ interface MetaVendedor {
   META_FATURAMENTO: number; META_PA: number; META_TM: number
   META_CRM_CONTATOS: number; META_CRM_RETORNOS: number
   editando?: boolean; salvando?: boolean
-}
-
-const TITULO_COLUNA: Record<string, string> = {
-  'P.A': 'Peças por atendimento',
-  'T.M': 'Ticket médio (R$)',
-  'T.C': 'Taxa de conversão (%)',
-  'P.M': 'Preço médio por peça (R$)',
-  'Contatos/mês': 'Contatos de CRM (WhatsApp/e-mail) a realizar no mês',
-  'Retornos/mês': 'Clientes contatados que devem voltar a comprar no mês (até 15 dias após o contato)',
 }
 
 /** Dias úteis (seg–sex) no mês */
@@ -107,6 +98,8 @@ export default function MetasPage() {
   const [loading,   setLoading]   = useState(true)
   const [salvando,  setSalvando]  = useState<string | null>(null)
   const [sucesso,   setSucesso]   = useState<string | null>(null)
+  const [rascunhoLoja, setRascunhoLoja] = useState<MetaFilial | null>(null)
+  const [rascunhoVend, setRascunhoVend] = useState<MetaVendedor | null>(null)
 
   const podeEditarFilial   = PODE_EDITAR_FILIAL.includes(user.perfil ?? '')
   const podeEditarVendedor = PODE_EDITAR_VENDEDOR.includes(user.perfil ?? '')
@@ -171,7 +164,7 @@ export default function MetasPage() {
   }
 
   const adicionarMetaVendedor = (vendedor: any, codigoFilial: string) => {
-    const nova: MetaVendedor = {
+    setRascunhoVend({
       CODIGO_VENDEDOR: vendedor.VENDEDOR,
       NOME_VENDEDOR:   vendedor.NOME_VENDEDOR,
       APELIDO_VENDEDOR: vendedor.VENDEDOR_APELIDO,
@@ -179,10 +172,8 @@ export default function MetasPage() {
       CODIGO_FILIAL:   codigoFilial,
       NOME_FILIAL:     filiais?.find(f => f.COD_FILIAL === codigoFilial)?.FILIAL ?? codigoFilial,
       ANO: ano, MES: mesAtivo,
-      META_FATURAMENTO: 0, META_PA: 0, META_TM: 0, META_CRM_CONTATOS: 0, META_CRM_RETORNOS: 0,
-      editando: true,
-    }
-    setMetasVendedor(prev => [nova, ...prev])
+      META_FATURAMENTO: 0, META_PA: 2.7, META_TM: 0, META_CRM_CONTATOS: 0, META_CRM_RETORNOS: 0,
+    })
   }
 
   const deletarMeta = async (id: number, tipo: 'filial' | 'vendedor', codigoFilial?: string) => {
@@ -310,124 +301,46 @@ export default function MetasPage() {
                       {metasFilialFiltradas.length} lojas com meta · {filiaisSemMeta.length} sem meta
                     </span>
                   </div>
-                  <div className="overflow-x-auto">
-                  <table className="w-full min-w-[960px] border-collapse table-fixed">
-                    <colgroup>
-                      <col className="w-[18%]" />
-                      <col className="w-[7%]" />
-                      <col className="w-[11%]" />
-                      <col className="w-[8%]" />
-                      <col className="w-[9%]" />
-                      <col className="w-[8%]" />
-                      <col className="w-[9%]" />
-                      <col className="w-[9%]" />
-                      <col className="w-[9%]" />
-                      <col className="w-[12%]" />
-                    </colgroup>
-                    <thead>
-                      <tr className="border-b border-[var(--border)]">
-                        {['Loja','Código','Faturamento','P.A','T.M','T.C','P.M','Contatos/mês','Retornos/mês',''].map((h, i) => (
-                          <th key={h+i} title={TITULO_COLUNA[h]} className={cn(
-                            'text-[11px] text-[var(--ink-ghost)] uppercase tracking-wider px-2 py-2.5 font-medium whitespace-nowrap',
-                            i >= 2 && i <= 8 ? 'text-right' : i === 9 ? 'text-center' : 'text-left'
-                          )}>{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {metasFilialFiltradas.map(meta => {
-                        const key = `${meta.CODIGO_FILIAL}-${meta.MES}`
-                        const isSalvando = salvando === key
-                        const crm = Number(meta.META_CRM_CONTATOS ?? 0)
-                        const retornos = Number(meta.META_CRM_RETORNOS ?? 0)
-                        return (
-                          <tr key={meta.ID ?? key} className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg-subtle)] transition-colors">
-                            <td className="px-2 py-2.5"><div className="text-[12px] font-medium text-[var(--ink)] truncate" title={meta.NOME_FILIAL}>{meta.NOME_FILIAL}</div></td>
-                            <td className="px-2 py-2.5 text-[12px] text-[var(--ink-ghost)]">{meta.CODIGO_FILIAL}</td>
-                            <td className="px-2 py-2.5 align-middle">
-                              <InputMeta readonly={!podeEditarFilial} valor={meta.META_FATURAMENTO} prefixo="R$"
-                                onChange={v => setMetasFilial(prev => prev.map(m => m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_FATURAMENTO: v } : m))} />
-                            </td>
-                            <td className="px-2 py-2.5 align-middle">
-                              <InputMeta readonly={!podeEditarFilial} valor={meta.META_PA}
-                                onChange={v => setMetasFilial(prev => prev.map(m => m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_PA: v } : m))} />
-                            </td>
-                            <td className="px-2 py-2.5 align-middle">
-                              <InputMeta readonly={!podeEditarFilial} valor={meta.META_TM} prefixo="R$"
-                                onChange={v => setMetasFilial(prev => prev.map(m => m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_TM: v } : m))} />
-                            </td>
-                            <td className="px-2 py-2.5 align-middle">
-                              <InputMeta readonly={!podeEditarFilial} valor={meta.META_TC}
-                                onChange={v => setMetasFilial(prev => prev.map(m => m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_TC: v } : m))} />
-                            </td>
-                            <td className="px-2 py-2.5 align-middle">
-                              <InputMeta readonly={!podeEditarFilial} valor={meta.META_PM} prefixo="R$"
-                                onChange={v => setMetasFilial(prev => prev.map(m => m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_PM: v } : m))} />
-                            </td>
-                            <td className="px-2 py-2.5 align-middle">
-                              <InputMeta
-                                readonly={!podeEditarFilial}
-                                valor={crm}
-                                inteiro
-                                title={crm > 0 ? ritmo(crm, ano, mesAtivo) : undefined}
-                                onChange={v => setMetasFilial(prev => prev.map(m => m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_CRM_CONTATOS: v } : m))}
-                              />
-                            </td>
-                            <td className="px-2 py-2.5 align-middle">
-                              <InputMeta
-                                readonly={!podeEditarFilial}
-                                valor={retornos}
-                                inteiro
-                                title={retornos > 0 ? ritmo(retornos, ano, mesAtivo) : undefined}
-                                onChange={v => setMetasFilial(prev => prev.map(m => m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_CRM_RETORNOS: v } : m))}
-                              />
-                            </td>
-                            <td className="px-2 py-2.5">
-                              {podeEditarFilial && (
-                                <div className="flex items-center justify-center gap-1">
-                                  <button onClick={() => salvarMetaFilial(meta)} disabled={isSalvando}
-                                    className="flex items-center gap-1 text-[12px] bg-[var(--acc-pale)] text-[var(--acc)] border border-[var(--acc-border)] hover:bg-[var(--acc)] hover:text-white rounded-lg px-2 py-1 transition-colors disabled:opacity-50">
-                                    <Save className="w-3 h-3" /> {isSalvando ? '...' : 'Salvar'}
-                                  </button>
-                                  {meta.ID && (
-                                    <button onClick={() => deletarMeta(meta.ID!, 'filial', meta.CODIGO_FILIAL)}
-                                      className="w-6 h-6 flex items-center justify-center text-[var(--ink-ghost)] hover:text-[var(--danger)] rounded-lg hover:bg-red-50 transition-colors">
-                                      <Trash2 className="w-3 h-3" />
-                                    </button>
-                                  )}
-                                </div>
-                              )}
-                            </td>
-                          </tr>
-                        )
-                      })}
-                      {filiaisSemMeta.map(filial => (
-                        <tr key={filial.COD_FILIAL} className="border-b border-[var(--border)] last:border-0 hover:bg-amber-50 transition-colors">
-                          <td className="px-2 py-2.5"><div className="text-[12px] text-[var(--ink-muted)] truncate">{filial.FILIAL}</div></td>
-                          <td className="px-2 py-2.5 text-[12px] text-[var(--ink-ghost)]">{filial.COD_FILIAL}</td>
-                          <td colSpan={7} className="px-2 py-2.5 text-center text-[12px] text-[var(--warn)]">
-                            Sem meta para {MESES[mesAtivo-1]}/{ano}
-                          </td>
-                          <td className="px-2 py-2.5 text-center">
-                            {podeEditarFilial && (
-                              <button onClick={() => {
-                                const nova: MetaFilial = {
-                                  CODIGO_FILIAL: filial.COD_FILIAL, NOME_FILIAL: filial.FILIAL,
-                                  ANO: ano, MES: mesAtivo,
-                                  META_FATURAMENTO: 0, META_PA: 2.7, META_TM: 0, META_TC: 0, META_PM: 0,
-                                  META_CRM_CONTATOS: 0, META_CRM_RETORNOS: 0,
-                                }
-                                setMetasFilial(prev => [...prev, nova])
-                              }}
-                                className="inline-flex items-center gap-1 text-[12px] text-[var(--acc)] hover:bg-[var(--acc-pale)] rounded-lg px-2 py-1 transition-colors">
-                                <Plus className="w-3 h-3" /> Adicionar
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="flex flex-col">
+                    {metasFilialFiltradas.map(meta => (
+                      <button
+                        key={meta.ID ?? `${meta.CODIGO_FILIAL}-${meta.MES}`}
+                        type="button"
+                        onClick={() => podeEditarFilial && setRascunhoLoja({ ...meta })}
+                        className="flex items-center gap-3 py-2.5 px-1 text-left border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg-subtle)] rounded-lg"
+                      >
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[13px] font-medium text-[var(--ink)] truncate">{meta.NOME_FILIAL}</div>
+                          <div className="text-[12px] text-[var(--ink-ghost)]">
+                            {fmt.currencyShort(meta.META_FATURAMENTO)} · PA {fmt.number(meta.META_PA, 1)} · TM {fmt.currencyShort(meta.META_TM)}
+                          </div>
+                        </div>
+                        {podeEditarFilial && <Pencil className="w-3.5 h-3.5 text-[var(--ink-ghost)] shrink-0" />}
+                      </button>
+                    ))}
+                    {filiaisSemMeta.map(filial => (
+                      <button
+                        key={filial.COD_FILIAL}
+                        type="button"
+                        disabled={!podeEditarFilial}
+                        onClick={() => setRascunhoLoja({
+                          CODIGO_FILIAL: filial.COD_FILIAL, NOME_FILIAL: filial.FILIAL,
+                          ANO: ano, MES: mesAtivo,
+                          META_FATURAMENTO: 0, META_PA: 2.7, META_TM: 0, META_TC: 0, META_PM: 0,
+                          META_CRM_CONTATOS: 0, META_CRM_RETORNOS: 0,
+                        })}
+                        className="flex items-center gap-3 py-2.5 px-1 text-left border-b border-[var(--border)] last:border-0"
+                      >
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[13px] text-[var(--ink-muted)] truncate">{filial.FILIAL}</div>
+                          <div className="text-[12px] text-[var(--warn)]">Sem meta neste mês</div>
+                        </div>
+                        {podeEditarFilial && <span className="text-[12px] font-medium text-[var(--acc)]">Definir</span>}
+                      </button>
+                    ))}
+                    {metasFilialFiltradas.length === 0 && filiaisSemMeta.length === 0 && (
+                      <div className="py-8 text-center text-[13px] text-[var(--ink-ghost)]">Nenhuma loja neste escopo</div>
+                    )}
                   </div>
                 </Card>
               </div>
@@ -477,109 +390,143 @@ export default function MetasPage() {
                       {filialFiltro === 'todas' ? ' - selecione uma loja para adicionar' : ''}
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
-                    <table className="w-full min-w-[900px] border-collapse table-fixed">
-                      <colgroup>
-                        <col className="w-[18%]" />
-                        <col className="w-[12%]" />
-                        <col className="w-[14%]" />
-                        <col className="w-[12%]" />
-                        <col className="w-[8%]" />
-                        <col className="w-[10%]" />
-                        <col className="w-[9%]" />
-                        <col className="w-[9%]" />
-                        <col className="w-[8%]" />
-                      </colgroup>
-                      <thead>
-                        <tr className="border-b border-[var(--border)]">
-                          {['Vendedor','Cargo','Loja','Faturamento','P.A','T.M','Contatos/mês','Retornos/mês',''].map((h, i) => (
-                            <th key={h+i} title={TITULO_COLUNA[h]} className={cn(
-                              'text-[11px] text-[var(--ink-ghost)] uppercase tracking-wider px-2 py-2.5 font-medium whitespace-nowrap',
-                              i >= 3 && i <= 7 ? 'text-right' : i === 8 ? 'text-center' : 'text-left'
-                            )}>{h}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {metasVendFiltradas.map(meta => {
-                          const key = `${meta.CODIGO_VENDEDOR}-${meta.CODIGO_FILIAL}-${meta.MES}`
-                          const isSalvando = salvando === `${meta.CODIGO_VENDEDOR}-${meta.MES}`
-                          const crm = Number(meta.META_CRM_CONTATOS ?? 0)
-                          const retornos = Number(meta.META_CRM_RETORNOS ?? 0)
-                          return (
-                            <tr key={meta.ID ?? key} className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg-subtle)] transition-colors">
-                              <td className="px-2 py-2.5">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <div className="w-6 h-6 rounded-full bg-[var(--acc-pale)] flex items-center justify-center text-[13px] font-medium text-[var(--acc)] shrink-0">
-                                    {meta.NOME_VENDEDOR.charAt(0)}
-                                  </div>
-                                  <div className="min-w-0">
-                                    <div className="text-[12px] font-medium text-[var(--ink)] truncate">{meta.APELIDO_VENDEDOR || meta.NOME_VENDEDOR}</div>
-                                    {meta.APELIDO_VENDEDOR !== meta.NOME_VENDEDOR && (
-                                      <div className="text-[11px] text-[var(--ink-ghost)] truncate">{meta.NOME_VENDEDOR}</div>
-                                    )}
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="px-2 py-2.5 text-[12px] text-[var(--ink-ghost)] truncate">{meta.DESC_CARGO || '-'}</td>
-                              <td className="px-2 py-2.5 text-[12px] text-[var(--ink-ghost)] truncate">{meta.NOME_FILIAL}</td>
-                              <td className="px-2 py-2.5 align-middle">
-                                <InputMeta readonly={!podeEditarVendedor} valor={meta.META_FATURAMENTO} prefixo="R$"
-                                  onChange={v => setMetasVendedor(prev => prev.map(m => m.CODIGO_VENDEDOR === meta.CODIGO_VENDEDOR && m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_FATURAMENTO: v } : m))} />
-                              </td>
-                              <td className="px-2 py-2.5 align-middle">
-                                <InputMeta readonly={!podeEditarVendedor} valor={meta.META_PA}
-                                  onChange={v => setMetasVendedor(prev => prev.map(m => m.CODIGO_VENDEDOR === meta.CODIGO_VENDEDOR && m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_PA: v } : m))} />
-                              </td>
-                              <td className="px-2 py-2.5 align-middle">
-                                <InputMeta readonly={!podeEditarVendedor} valor={meta.META_TM} prefixo="R$"
-                                  onChange={v => setMetasVendedor(prev => prev.map(m => m.CODIGO_VENDEDOR === meta.CODIGO_VENDEDOR && m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_TM: v } : m))} />
-                              </td>
-                              <td className="px-2 py-2.5 align-middle">
-                                <InputMeta
-                                  readonly={!podeEditarVendedor}
-                                  valor={crm}
-                                  inteiro
-                                  title={crm > 0 ? ritmo(crm, ano, mesAtivo) : undefined}
-                                  onChange={v => setMetasVendedor(prev => prev.map(m => m.CODIGO_VENDEDOR === meta.CODIGO_VENDEDOR && m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_CRM_CONTATOS: v } : m))}
-                                />
-                              </td>
-                              <td className="px-2 py-2.5 align-middle">
-                                <InputMeta
-                                  readonly={!podeEditarVendedor}
-                                  valor={retornos}
-                                  inteiro
-                                  title={retornos > 0 ? ritmo(retornos, ano, mesAtivo) : undefined}
-                                  onChange={v => setMetasVendedor(prev => prev.map(m => m.CODIGO_VENDEDOR === meta.CODIGO_VENDEDOR && m.CODIGO_FILIAL === meta.CODIGO_FILIAL && m.MES === meta.MES ? { ...m, META_CRM_RETORNOS: v } : m))}
-                                />
-                              </td>
-                              <td className="px-2 py-2.5">
-                                {podeEditarVendedor && (
-                                  <div className="flex items-center justify-center gap-1">
-                                    <button onClick={() => salvarMetaVendedor(meta)} disabled={isSalvando}
-                                      className="flex items-center gap-1 text-[12px] bg-[var(--acc-pale)] text-[var(--acc)] border border-[var(--acc-border)] hover:bg-[var(--acc)] hover:text-white rounded-lg px-2 py-1 transition-colors disabled:opacity-50">
-                                      <Save className="w-3 h-3" /> {isSalvando ? '...' : 'Salvar'}
-                                    </button>
-                                    {meta.ID && (
-                                      <button onClick={() => deletarMeta(meta.ID!, 'vendedor', meta.CODIGO_FILIAL)}
-                                        className="w-6 h-6 flex items-center justify-center text-[var(--ink-ghost)] hover:text-[var(--danger)] rounded-lg hover:bg-red-50 transition-colors">
-                                        <Trash2 className="w-3 h-3" />
-                                      </button>
-                                    )}
-                                  </div>
-                                )}
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
+                    <div className="flex flex-col">
+                      {metasVendFiltradas.map(meta => {
+                        const nome = meta.APELIDO_VENDEDOR && meta.APELIDO_VENDEDOR !== meta.NOME_VENDEDOR
+                          ? meta.APELIDO_VENDEDOR
+                          : meta.NOME_VENDEDOR
+                        return (
+                          <button
+                            key={meta.ID ?? `${meta.CODIGO_VENDEDOR}-${meta.CODIGO_FILIAL}-${meta.MES}`}
+                            type="button"
+                            onClick={() => podeEditarVendedor && setRascunhoVend({ ...meta })}
+                            className="flex items-center gap-3 py-2.5 px-1 text-left border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg-subtle)] rounded-lg"
+                          >
+                            <div className="w-7 h-7 rounded-full bg-[var(--acc-pale)] text-[var(--acc)] flex items-center justify-center text-[12px] font-medium shrink-0">
+                              {(nome || '?').charAt(0)}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-[13px] font-medium text-[var(--ink)] truncate">{nome}</div>
+                              <div className="text-[12px] text-[var(--ink-ghost)] truncate">
+                                {meta.NOME_FILIAL} · {fmt.currencyShort(meta.META_FATURAMENTO)} · PA {fmt.number(meta.META_PA, 1)}
+                              </div>
+                            </div>
+                            {podeEditarVendedor && <Pencil className="w-3.5 h-3.5 text-[var(--ink-ghost)] shrink-0" />}
+                          </button>
+                        )
+                      })}
                     </div>
                   )}
                 </Card>
               </div>
             )}
           </>
+
+        {rascunhoLoja && (
+          <Modal
+            open
+            onClose={() => setRascunhoLoja(null)}
+            title={rascunhoLoja.NOME_FILIAL}
+            subtitle={`Meta de ${MESES[rascunhoLoja.MES - 1]}/${rascunhoLoja.ANO}`}
+            size="md"
+            footer={
+              <>
+                {rascunhoLoja.ID && podeEditarFilial && (
+                  <Button variant="secondary" size="md" onClick={() => { deletarMeta(rascunhoLoja.ID!, 'filial', rascunhoLoja.CODIGO_FILIAL); setRascunhoLoja(null) }}>
+                    <Trash2 className="w-3.5 h-3.5" /> Excluir
+                  </Button>
+                )}
+                <Button variant="secondary" size="md" onClick={() => setRascunhoLoja(null)}>Fechar</Button>
+                {podeEditarFilial && (
+                  <Button variant="primary" size="md" loading={!!salvando} onClick={async () => { await salvarMetaFilial(rascunhoLoja); setRascunhoLoja(null) }}>
+                    <Save className="w-3.5 h-3.5" /> Salvar
+                  </Button>
+                )}
+              </>
+            }
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block col-span-2">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Faturamento</span>
+                <InputMeta readonly={!podeEditarFilial} valor={rascunhoLoja.META_FATURAMENTO} prefixo="R$" onChange={v => setRascunhoLoja(m => m && ({ ...m, META_FATURAMENTO: v }))} />
+              </label>
+              <label className="block">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Peças por atendimento</span>
+                <InputMeta readonly={!podeEditarFilial} valor={rascunhoLoja.META_PA} onChange={v => setRascunhoLoja(m => m && ({ ...m, META_PA: v }))} />
+              </label>
+              <label className="block">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Ticket médio</span>
+                <InputMeta readonly={!podeEditarFilial} valor={rascunhoLoja.META_TM} prefixo="R$" onChange={v => setRascunhoLoja(m => m && ({ ...m, META_TM: v }))} />
+              </label>
+              <label className="block">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Taxa de conversão</span>
+                <InputMeta readonly={!podeEditarFilial} valor={rascunhoLoja.META_TC} onChange={v => setRascunhoLoja(m => m && ({ ...m, META_TC: v }))} />
+              </label>
+              <label className="block">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Preço médio</span>
+                <InputMeta readonly={!podeEditarFilial} valor={rascunhoLoja.META_PM} prefixo="R$" onChange={v => setRascunhoLoja(m => m && ({ ...m, META_PM: v }))} />
+              </label>
+              <label className="block">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Contatos CRM / mês</span>
+                <InputMeta readonly={!podeEditarFilial} valor={Number(rascunhoLoja.META_CRM_CONTATOS ?? 0)} inteiro onChange={v => setRascunhoLoja(m => m && ({ ...m, META_CRM_CONTATOS: v }))} />
+                {Number(rascunhoLoja.META_CRM_CONTATOS) > 0 && <span className="text-[11px] text-[var(--ink-ghost)]">{ritmo(Number(rascunhoLoja.META_CRM_CONTATOS), ano, mesAtivo)}</span>}
+              </label>
+              <label className="block">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Retornos CRM / mês</span>
+                <InputMeta readonly={!podeEditarFilial} valor={Number(rascunhoLoja.META_CRM_RETORNOS ?? 0)} inteiro onChange={v => setRascunhoLoja(m => m && ({ ...m, META_CRM_RETORNOS: v }))} />
+              </label>
+            </div>
+          </Modal>
+        )}
+
+        {rascunhoVend && (
+          <Modal
+            open
+            onClose={() => setRascunhoVend(null)}
+            title={rascunhoVend.APELIDO_VENDEDOR || rascunhoVend.NOME_VENDEDOR}
+            subtitle={`${rascunhoVend.NOME_FILIAL} · ${MESES[rascunhoVend.MES - 1]}/${rascunhoVend.ANO}`}
+            size="md"
+            footer={
+              <>
+                {rascunhoVend.ID && podeEditarVendedor && (
+                  <Button variant="secondary" size="md" onClick={() => { deletarMeta(rascunhoVend.ID!, 'vendedor', rascunhoVend.CODIGO_FILIAL); setRascunhoVend(null) }}>
+                    <Trash2 className="w-3.5 h-3.5" /> Excluir
+                  </Button>
+                )}
+                <Button variant="secondary" size="md" onClick={() => setRascunhoVend(null)}>Fechar</Button>
+                {podeEditarVendedor && (
+                  <Button variant="primary" size="md" loading={!!salvando} onClick={async () => { await salvarMetaVendedor(rascunhoVend); setRascunhoVend(null) }}>
+                    <Save className="w-3.5 h-3.5" /> Salvar
+                  </Button>
+                )}
+              </>
+            }
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block col-span-2">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Faturamento</span>
+                <InputMeta readonly={!podeEditarVendedor} valor={rascunhoVend.META_FATURAMENTO} prefixo="R$" onChange={v => setRascunhoVend(m => m && ({ ...m, META_FATURAMENTO: v }))} />
+              </label>
+              <label className="block">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Peças por atendimento</span>
+                <InputMeta readonly={!podeEditarVendedor} valor={rascunhoVend.META_PA} onChange={v => setRascunhoVend(m => m && ({ ...m, META_PA: v }))} />
+              </label>
+              <label className="block">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Ticket médio</span>
+                <InputMeta readonly={!podeEditarVendedor} valor={rascunhoVend.META_TM} prefixo="R$" onChange={v => setRascunhoVend(m => m && ({ ...m, META_TM: v }))} />
+              </label>
+              <label className="block">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Contatos CRM / mês</span>
+                <InputMeta readonly={!podeEditarVendedor} valor={Number(rascunhoVend.META_CRM_CONTATOS ?? 0)} inteiro onChange={v => setRascunhoVend(m => m && ({ ...m, META_CRM_CONTATOS: v }))} />
+              </label>
+              <label className="block">
+                <span className="text-[12px] text-[var(--ink-ghost)]">Retornos CRM / mês</span>
+                <InputMeta readonly={!podeEditarVendedor} valor={Number(rascunhoVend.META_CRM_RETORNOS ?? 0)} inteiro onChange={v => setRascunhoVend(m => m && ({ ...m, META_CRM_RETORNOS: v }))} />
+              </label>
+            </div>
+          </Modal>
+        )}
+
     </DashboardLayout>
   )
 }

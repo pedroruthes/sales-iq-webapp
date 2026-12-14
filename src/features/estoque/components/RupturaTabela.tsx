@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { XCircle } from 'lucide-react'
 import { Card, SectionTitle, Badge } from '@/components/ui'
+import { Paginacao } from '@/components/Paginacao'
 import { fmt, cn } from '@/lib/utils'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -19,7 +21,17 @@ interface Item {
 
 export function RupturaTabela({ dados }: { dados: Item[] }) {
   const [filtros, setFiltros] = useEstoqueFiltros()
+  const [pagina, setPagina] = useState(1)
+  const [porPagina, setPorPagina] = useState(25)
   const filtrados = filtrarEstoqueItems(dados, filtros)
+  const filtroKey = `${dados.length}|${filtros.busca}|${filtros.cor}|${filtros.grupo}|${filtros.tamanhos.join(',')}`
+  const [chaveVista, setChaveVista] = useState(filtroKey)
+  if (filtroKey !== chaveVista) {
+    setChaveVista(filtroKey)
+    setPagina(1)
+  }
+  const paginaAtual = filtroKey === chaveVista ? pagina : 1
+  const paginaItens = filtrados.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina)
   const fatTotal = filtrados.reduce((a, d) => a + d.fatRecente, 0)
 
   if (!dados.length) return (
@@ -58,7 +70,7 @@ export function RupturaTabela({ dados }: { dados: Item[] }) {
             </tr>
           </thead>
           <tbody>
-            {filtrados.slice(0, 50).map(item => {
+            {paginaItens.map(item => {
               const corLabel = item.DESC_COR_PRODUTO || item.COR_PRODUTO || '—'
               return (
                 <tr key={`${item.PRODUTO}-${item.COR_PRODUTO}-${item.filial}`}
@@ -97,8 +109,16 @@ export function RupturaTabela({ dados }: { dados: Item[] }) {
               </tr>
             )}
           </tbody>
-        </table>
+          </table>
       </div>
+      <Paginacao
+        total={filtrados.length}
+        page={paginaAtual}
+        pageSize={porPagina}
+        onPage={setPagina}
+        onPageSize={(n) => { setPorPagina(n); setPagina(1) }}
+        noun={{ singular: 'produto', plural: 'produtos' }}
+      />
     </Card>
   )
 }

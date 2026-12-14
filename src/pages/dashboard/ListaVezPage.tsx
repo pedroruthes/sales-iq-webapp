@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Users, Zap, Pause, Play, PhoneCall, CheckCircle2, XCircle,
   Settings, History, LayoutList, Trash2, Clock, TrendingUp,
-  AlertTriangle, UserPlus, LogOut, Search,
+  AlertTriangle, UserPlus, LogOut, Search, Maximize2, X,
 } from 'lucide-react'
 import axios from 'axios'
 import { DashboardLayout } from '@/components/layout'
@@ -132,6 +132,7 @@ export default function ListaVezPage() {
   const [modoConcluir, setModoConcluir] = useState<'idle' | 'venda' | null>(null)
   const [valorDigits, setValorDigits] = useState('')
   const [nowMs, setNowMs] = useState(() => Date.now())
+  const [telaCheia, setTelaCheia] = useState(false)
 
   // Config form
   const [cfg, setCfg] = useState({
@@ -238,12 +239,19 @@ export default function ListaVezPage() {
   // Polling
   useEffect(() => {
     if (!filial) return
-    const ms = aba === 'balcao' ? 2000 : 5000
+    const ms = aba === 'balcao' || telaCheia ? 2000 : 5000
     const id = setInterval(() => { void carregarEstado() }, ms)
     return () => clearInterval(id)
-  }, [filial, aba, carregarEstado])
+  }, [filial, aba, telaCheia, carregarEstado])
 
   // Tick 1s para cronômetros (espera / atendimento / countdown)
+  useEffect(() => {
+    if (!telaCheia) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setTelaCheia(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [telaCheia])
+
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 1000)
     return () => clearInterval(id)
@@ -306,7 +314,14 @@ export default function ListaVezPage() {
       subtitulo="Fila de atendimento por ordem de chegada"
       loading={pageLoading}
       actions={
-        msg && <span className="text-[12px] text-[var(--success)]">{msg}</span>
+        <>
+          {msg && <span className="text-[12px] text-[var(--success)]">{msg}</span>}
+          {filial && (
+            <Button variant="secondary" size="md" onClick={() => setTelaCheia(true)}>
+              <Maximize2 className="w-4 h-4" /> Só a fila
+            </Button>
+          )}
+        </>
       }
     >
       {!filial ? (
@@ -355,7 +370,8 @@ export default function ListaVezPage() {
 
           {/* ─── BALCÃO ─── */}
           {aba === 'balcao' && (
-            <div className="flex flex-col gap-4 max-w-xl mx-auto w-full">
+            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,440px)_1fr] gap-4 items-start">
+            <div className="flex flex-col gap-4 min-w-0">
               {/* Seletor: recentes + busca por nome */}
               <Card padding="sm">
                 <label className="text-[12px] font-medium text-[var(--ink-ghost)] uppercase tracking-wider">
@@ -626,23 +642,52 @@ export default function ListaVezPage() {
                 </Card>
               ) : null}
 
-              {/* Mini fila */}
-              {aguardando.length > 0 && (
-                <Card padding="sm">
-                  <SectionTitle label="Fila atual" icon={Users} className="mb-3" />
-                  <div className="flex flex-col gap-1.5">
-                    {aguardando.slice(0, 8).map((p) => (
-                      <div key={p.id} className="flex items-center gap-3 py-2 px-2 rounded-lg hover:bg-[var(--bg-subtle)]">
-                        <span className="w-7 h-7 rounded-full bg-[var(--acc-pale)] text-[var(--acc)] text-[13px] font-bold flex items-center justify-center">
-                          {p.posicao}
-                        </span>
-                        <span className="flex-1 text-[13px] text-[var(--ink)] truncate">{p.nome}</span>
-                        <span className="text-[12px] text-[var(--ink-ghost)]">{fmtTempo(segundosDesde(p.entrouEm, nowMs) || p.tempoEsperaSeg)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
+            </div>
+            <Card padding="sm" className="min-h-[280px]">
+              <SectionTitle label="Fila agora" icon={Users} className="mb-3" />
+              {chamada && (
+                <div className="mb-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5">
+                  <div className="text-[11px] uppercase tracking-wide text-amber-700 font-medium">Chamada</div>
+                  <div className="text-[18px] font-semibold text-amber-950">{chamada.nome}</div>
+                  {countdownChamada != null && (
+                    <div className="text-[13px] font-mono text-amber-800">{fmtTempo(countdownChamada)}</div>
+                  )}
+                </div>
               )}
+              {emAtend.map((p) => (
+                <div key={p.id} className="mb-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] uppercase text-emerald-700 font-medium">Atendendo</div>
+                    <div className="text-[15px] font-medium">{p.nome}</div>
+                  </div>
+                  <span className="font-mono text-[13px] text-emerald-800">
+                    {fmtTempo(p.inicioAtendimento ? segundosDesde(p.inicioAtendimento, nowMs) : (p.tempoAtendimentoSeg ?? 0))}
+                  </span>
+                </div>
+              ))}
+              {aguardando.length === 0 && !chamada && emAtend.length === 0 ? (
+                <div className="py-10 text-center text-[13px] text-[var(--ink-ghost)]">Ninguém na fila</div>
+              ) : (
+                <div className="flex flex-col">
+                  {aguardando.map((p) => (
+                    <div key={p.id} className="flex items-center gap-3 py-2.5 border-b border-[var(--border)] last:border-0">
+                      <span className="w-8 h-8 rounded-full bg-[var(--acc-pale)] text-[var(--acc)] text-[14px] font-bold flex items-center justify-center">
+                        {p.posicao}
+                      </span>
+                      <span className="flex-1 text-[14px] text-[var(--ink)] truncate">{p.nome}</span>
+                      <span className="text-[12px] text-[var(--ink-ghost)] tabular-nums">
+                        {fmtTempo(segundosDesde(p.entrouEm, nowMs) || p.tempoEsperaSeg)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {pausadas.length > 0 && (
+                <div className="mt-3 pt-3 border-t border-[var(--border)] text-[12px] text-[var(--ink-ghost)]">
+                  Em pausa: {pausadas.map((p) => p.nome).join(', ')}
+                </div>
+              )}
+            </Card>
             </div>
           )}
 
@@ -954,6 +999,66 @@ export default function ListaVezPage() {
               </div>
             </Card>
           )}
+        </div>
+      )}
+
+      {telaCheia && filial && (
+        <div className="fixed inset-0 z-[80] bg-[#16151d] text-white flex flex-col">
+          <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-white/10">
+            <div>
+              <div className="text-[13px] uppercase tracking-[0.14em] text-white/50">Lista da vez</div>
+              <div className="text-[18px] font-medium">{nomeFilial}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTelaCheia(false)}
+              className="h-10 px-3 rounded-xl border border-white/15 text-[13px] inline-flex items-center gap-2 hover:bg-white/10"
+            >
+              <X className="w-4 h-4" /> Fechar
+            </button>
+          </div>
+          <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] min-h-0">
+            <div className="flex flex-col items-center justify-center px-8 py-10 border-b lg:border-b-0 lg:border-r border-white/10">
+              {chamada ? (
+                <>
+                  <div className="text-[14px] uppercase tracking-[0.2em] text-amber-300 mb-3">Agora</div>
+                  <div className="text-[64px] leading-none font-semibold text-center">{chamada.nome}</div>
+                  {countdownChamada != null && (
+                    <div className="mt-4 text-[28px] font-mono text-amber-200">{fmtTempo(countdownChamada)}</div>
+                  )}
+                </>
+              ) : emAtend[0] ? (
+                <>
+                  <div className="text-[14px] uppercase tracking-[0.2em] text-emerald-300 mb-3">Em atendimento</div>
+                  <div className="text-[56px] leading-none font-semibold text-center">{emAtend[0].nome}</div>
+                </>
+              ) : (
+                <>
+                  <div className="text-[14px] uppercase tracking-[0.2em] text-white/40 mb-3">Próxima</div>
+                  <div className="text-[56px] leading-none font-semibold text-center text-white/80">
+                    {aguardando[0]?.nome ?? 'Fila vazia'}
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="overflow-y-auto px-8 py-8">
+              <div className="text-[13px] uppercase tracking-[0.16em] text-white/40 mb-4">Na fila</div>
+              {aguardando.length === 0 ? (
+                <div className="text-[18px] text-white/40">Ninguém aguardando</div>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {aguardando.map((p) => (
+                    <div key={p.id} className="flex items-center gap-4">
+                      <span className="w-12 h-12 rounded-full bg-white/10 text-[20px] font-semibold flex items-center justify-center">
+                        {p.posicao}
+                      </span>
+                      <span className="text-[28px] font-medium truncate">{p.nome}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </DashboardLayout>

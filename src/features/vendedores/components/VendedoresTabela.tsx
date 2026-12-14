@@ -1,19 +1,29 @@
-import { TrendingUp, TrendingDown, Minus, Star } from 'lucide-react'
+import { useState } from 'react'
+import { Star } from 'lucide-react'
 import { Card, SectionTitle, Badge } from '@/components/ui'
+import { Paginacao } from '@/components/Paginacao'
 import { KPIsVendedor } from '@/types'
 import { fmt, cn, upperNome } from '@/lib/utils'
 
 export function VendedoresTabela({ dados }: { dados: KPIsVendedor[] }) {
+  const [pagina, setPagina] = useState(1)
+  const [porPagina, setPorPagina] = useState(10)
+  const chave = dados.map((v) => `${v.codigoVendedor}-${v.codigoFilial}`).join('|')
+  const [chaveVista, setChaveVista] = useState(chave)
+  if (chave !== chaveVista) {
+    setChaveVista(chave)
+    setPagina(1)
+  }
+
   if (!dados.length) return (
     <Card><div className="py-10 text-center text-[13px] text-[var(--ink-ghost)]">Nenhum vendedor encontrado no período</div></Card>
   )
 
-  const maxFat = dados[0]?.faturamento ?? 1
+  const paginaAtual = chave === chaveVista ? pagina : 1
+  const inicio = (paginaAtual - 1) * porPagina
+  const paginaDados = dados.slice(inicio, inicio + porPagina)
 
-  const delta = (v: number) =>
-    v > 0 ? <span className="flex items-center gap-0.5 text-[var(--success)]"><TrendingUp className="w-3 h-3"/>+{fmt.percent(v)}</span>
-    : v < 0 ? <span className="flex items-center gap-0.5 text-[var(--danger)]"><TrendingDown className="w-3 h-3"/>{fmt.percent(v)}</span>
-    : <span className="flex items-center gap-0.5 text-[var(--ink-ghost)]"><Minus className="w-3 h-3"/>—</span>
+  const maxFat = dados[0]?.faturamento ?? 1
 
   return (
     <Card padding="sm">
@@ -30,27 +40,34 @@ export function VendedoresTabela({ dados }: { dados: KPIsVendedor[] }) {
           </tr>
         </thead>
         <tbody>
-          {dados.map((v, i) => {
+          {paginaDados.map((v, i) => {
             const pctMeta = v.percentualMeta
+            const pos = inicio + i
+            const apelido = upperNome(v.apelidoVendedor || '')
+            const nome = upperNome(v.nomeVendedor || '')
+            const titulo = apelido || nome || v.codigoVendedor
+            const complemento = apelido && nome && apelido !== nome ? nome : ''
             return (
-              <tr key={v.codigoVendedor} className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer">
+              <tr key={`${v.codigoVendedor}-${v.codigoFilial}`} className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg-subtle)] transition-colors">
                 <td className="px-3 py-3">
                   <div className={cn(
                     'w-6 h-6 rounded-md flex items-center justify-center text-[12px] font-medium border',
-                    i === 0 ? 'bg-amber-100 text-amber-700 border-amber-300'
-                    : i === 1 ? 'bg-slate-100 text-slate-600 border-slate-200'
-                    : i === 2 ? 'bg-orange-100 text-orange-600 border-orange-200'
+                    pos === 0 ? 'bg-amber-100 text-amber-700 border-amber-300'
+                    : pos === 1 ? 'bg-slate-100 text-slate-600 border-slate-200'
+                    : pos === 2 ? 'bg-orange-100 text-orange-600 border-orange-200'
                     : 'bg-[var(--bg-subtle)] text-[var(--ink-ghost)] border-[var(--border)]'
-                  )}>{i + 1}</div>
+                  )}>{pos + 1}</div>
                 </td>
                 <td className="px-3 py-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-7 h-7 rounded-full bg-[var(--acc-pale)] flex items-center justify-center text-[12px] font-medium text-[var(--acc)]">
-                      {upperNome(v.nomeVendedor).charAt(0)}
+                      {titulo.charAt(0)}
                     </div>
-                    <div>
-                      <div className="text-[12px] font-medium text-[var(--ink)]">{upperNome(v.apelidoVendedor || v.nomeVendedor)}</div>
-                      <div className="text-[13px] text-[var(--ink-ghost)]">{upperNome(v.nomeVendedor)}</div>
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-medium text-[var(--ink)] truncate">{titulo}</div>
+                      {complemento && (
+                        <div className="text-[12px] text-[var(--ink-ghost)] truncate">{complemento}</div>
+                      )}
                     </div>
                   </div>
                   {/* Barra de faturamento relativo */}
@@ -93,6 +110,14 @@ export function VendedoresTabela({ dados }: { dados: KPIsVendedor[] }) {
           })}
         </tbody>
       </table>
+      <Paginacao
+        total={dados.length}
+        page={paginaAtual}
+        pageSize={porPagina}
+        onPage={setPagina}
+        onPageSize={(n) => { setPorPagina(n); setPagina(1) }}
+        noun={{ singular: 'vendedor', plural: 'vendedores' }}
+      />
     </Card>
   )
 }

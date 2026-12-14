@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { Target, PhoneCall, UserCheck, Store, Settings2, TrendingUp, Wallet } from 'lucide-react'
+import { Target, Settings2 } from 'lucide-react'
 import { Card, SectionTitle } from '@/components/ui'
 import { fmt, cn, upperNome } from '@/lib/utils'
 import type { CrmMetasContato, CrmMetaLinha, CrmPeriodo } from '@/lib/queries/crm'
@@ -68,115 +68,39 @@ function ritmoMes(l: CrmMetaLinha) {
   return Math.min(...alvos) * 100
 }
 
-function MetricMeta({
-  icon: Icon,
-  label,
-  real,
-  meta,
-}: {
-  icon: React.ComponentType<{ className?: string }>
-  label: string
-  real: number
-  meta: number
-}) {
+function MiniMetrica({ label, real, meta }: { label: string; real: number; meta: number }) {
   const p = pct(real, meta)
   return (
-    <div className="flex flex-col gap-1.5 min-w-0 flex-1">
-      <div className="flex items-center gap-1.5 text-[11px] text-[var(--ink-ghost)]">
-        <Icon className="w-3.5 h-3.5 shrink-0" />
-        <span>{label}</span>
-        {p != null && (
-          <span className={cn('ml-auto text-[11px] font-medium tabular-nums', corPct(p))}>
-            {fmt.number(p)}%
-          </span>
-        )}
+    <div className="min-w-[140px] flex-1">
+      <div className="flex items-baseline justify-between gap-2 text-[12px]">
+        <span className="text-[var(--ink-ghost)]">{label}</span>
+        <span className="tabular-nums">
+          <span className={cn('font-semibold', corPct(p))}>{fmt.number(real)}</span>
+          <span className="text-[var(--ink-ghost)]">/{meta > 0 ? arred(meta) : '—'}</span>
+        </span>
       </div>
-      <div className="text-[15px] font-semibold text-[var(--ink)] tabular-nums leading-none">
-        <span className={corPct(p)}>{fmt.number(real)}</span>
-        <span className="text-[12px] font-normal text-[var(--ink-ghost)]"> / {meta > 0 ? arred(meta) : '—'}</span>
-      </div>
-      <Barra realizado={real} meta={meta} />
-    </div>
-  )
-}
-
-function SideStat({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  valueClass,
-}: {
-  icon: React.ComponentType<{ className?: string }>
-  label: string
-  value: string
-  hint?: string
-  valueClass?: string
-}) {
-  return (
-    <div className="flex flex-col gap-0.5 min-w-[7.5rem]">
-      <div className="flex items-center gap-1 text-[11px] text-[var(--ink-ghost)]">
-        <Icon className="w-3 h-3 shrink-0" />
-        {label}
-      </div>
-      <div className={cn('text-[13px] font-semibold tabular-nums text-[var(--ink)]', valueClass)}>{value}</div>
-      {hint && <div className="text-[11px] text-[var(--ink-ghost)]">{hint}</div>}
+      <div className="mt-1"><Barra realizado={real} meta={meta} /></div>
     </div>
   )
 }
 
 function CardLoja({
   l,
-  periodo,
   v,
 }: {
   l: CrmMetaLinha
-  periodo: Periodo
   v: (p: CrmPeriodo) => number
 }) {
   const ritmo = ritmoMes(l)
   return (
-    <div className="w-full border border-[var(--border)] rounded-xl px-4 py-3.5 flex flex-col gap-3 hover:border-[var(--acc-border)] transition-colors">
-      <div className="flex items-center gap-2 flex-wrap">
-        <div className="w-8 h-8 rounded-lg bg-[var(--bg-subtle)] flex items-center justify-center shrink-0">
-          <Store className="w-4 h-4 text-[var(--ink-muted)]" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-semibold text-[var(--ink)] truncate">{l.nomeFilial}</div>
-          <div className="text-[11px] text-[var(--ink-ghost)]">
-            {periodo === 'dia' ? 'Resultado de hoje' : periodo === 'semana' ? 'Resultado da semana' : 'Resultado do mês'}
-          </div>
-        </div>
+    <div className="w-full border border-[var(--border)] rounded-xl px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+      <div className="min-w-0 sm:w-[180px] shrink-0">
+        <div className="text-[13px] font-semibold text-[var(--ink)] truncate">{l.nomeFilial}</div>
         <RitmoBadge ritmo={ritmo} />
       </div>
-
-      <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 sm:items-end">
-        <MetricMeta icon={PhoneCall} label="Contatos" real={v(l.contatos)} meta={v(l.metaContatos)} />
-        <MetricMeta icon={UserCheck} label="Retornos" real={v(l.retornos)} meta={v(l.metaRetornos)} />
-
-        <div className="hidden sm:block w-px self-stretch bg-[var(--border)] shrink-0" />
-
-        <div className="flex flex-wrap gap-4 sm:gap-5 sm:pl-1">
-          <SideStat
-            icon={TrendingUp}
-            label="Conversão"
-            value={l.conversao != null ? `${fmt.number(l.conversao, 1)}%` : '—'}
-            hint="contato → compra"
-          />
-          <SideStat
-            icon={Wallet}
-            label="Fat. via CRM"
-            value={fmt.currencyShort(l.fatRetornos)}
-            valueClass="text-[var(--info)]"
-            hint={l.participacaoCrm != null ? `${fmt.number(l.participacaoCrm, 1)}% da loja` : undefined}
-          />
-          <SideStat
-            icon={Store}
-            label="Fat. da loja"
-            value={fmt.currencyShort(l.faturamento)}
-            hint={l.pctMetaFaturamento != null ? `${fmt.number(l.pctMetaFaturamento)}% da meta` : 'no mês'}
-          />
-        </div>
+      <div className="flex-1 flex flex-col sm:flex-row gap-2 sm:gap-4 min-w-0">
+        <MiniMetrica label="Contatos" real={v(l.contatos)} meta={v(l.metaContatos)} />
+        <MiniMetrica label="Retornos" real={v(l.retornos)} meta={v(l.metaRetornos)} />
       </div>
     </div>
   )
@@ -194,43 +118,23 @@ function CardVendedor({
   const pRet = pct(v(vd.retornos), v(vd.metaRetornos))
 
   return (
-    <div className="w-full border border-[var(--border)] rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 hover:bg-[var(--bg-subtle)]/50 transition-colors">
-      <div className="min-w-0 sm:w-[200px] shrink-0">
-        <div className="text-[13px] font-semibold text-[var(--ink)] truncate">{upperNome(vd.nomeVendedor)}</div>
+    <div className="w-full px-1 py-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 border-b border-[var(--border)] last:border-0">
+      <div className="min-w-0 sm:w-[180px] shrink-0">
+        <div className="text-[13px] font-medium text-[var(--ink)] truncate">{upperNome(vd.nomeVendedor)}</div>
         <div className="text-[11px] text-[var(--ink-ghost)] truncate">{vd.nomeFilial}</div>
       </div>
-
-      <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-3 min-w-0">
-        <div className="min-w-0">
-          <div className="text-[11px] text-[var(--ink-ghost)] mb-0.5">Contatos</div>
-          <div className="text-[13px] font-medium tabular-nums">
-            <span className={corPct(pCont)}>{fmt.number(v(vd.contatos))}</span>
-            <span className="text-[var(--ink-ghost)]"> / {v(vd.metaContatos) > 0 ? arred(v(vd.metaContatos)) : '—'}</span>
-          </div>
-          <Barra realizado={v(vd.contatos)} meta={v(vd.metaContatos)} />
-        </div>
-        <div className="min-w-0">
-          <div className="text-[11px] text-[var(--ink-ghost)] mb-0.5">Retornos</div>
-          <div className="text-[13px] font-medium tabular-nums">
-            <span className={corPct(pRet)}>{fmt.number(v(vd.retornos))}</span>
-            <span className="text-[var(--ink-ghost)]"> / {v(vd.metaRetornos) > 0 ? arred(v(vd.metaRetornos)) : '—'}</span>
-          </div>
-          <Barra realizado={v(vd.retornos)} meta={v(vd.metaRetornos)} />
-        </div>
-        <div>
-          <div className="text-[11px] text-[var(--ink-ghost)] mb-0.5">Conversão</div>
-          <div className="text-[13px] font-medium tabular-nums text-[var(--ink)]">
-            {vd.conversao != null ? `${fmt.number(vd.conversao, 1)}%` : '—'}
-          </div>
-          <div className="text-[11px] text-[var(--info)] tabular-nums mt-0.5">{fmt.currencyShort(vd.fatRetornos)} CRM</div>
-        </div>
-        <div>
-          <div className="text-[11px] text-[var(--ink-ghost)] mb-0.5">Ritmo do mês</div>
-          <div className={cn('text-[13px] font-semibold tabular-nums', corPct(ritmo))}>
-            {ritmo != null ? `${fmt.number(ritmo)}%` : '—'}
-          </div>
-          <div className="text-[11px] text-[var(--ink-ghost)] tabular-nums mt-0.5">{fmt.currencyShort(vd.faturamento)} vendas</div>
-        </div>
+      <div className="flex-1 flex gap-4 min-w-0">
+        <span className="text-[12px] tabular-nums text-[var(--ink-muted)]">
+          Contatos <span className={cn('font-semibold', corPct(pCont))}>{fmt.number(v(vd.contatos))}</span>
+          <span className="text-[var(--ink-ghost)]">/{v(vd.metaContatos) > 0 ? arred(v(vd.metaContatos)) : '—'}</span>
+        </span>
+        <span className="text-[12px] tabular-nums text-[var(--ink-muted)]">
+          Retornos <span className={cn('font-semibold', corPct(pRet))}>{fmt.number(v(vd.retornos))}</span>
+          <span className="text-[var(--ink-ghost)]">/{v(vd.metaRetornos) > 0 ? arred(v(vd.metaRetornos)) : '—'}</span>
+        </span>
+        <span className={cn('text-[12px] font-medium tabular-nums ml-auto', corPct(ritmo))}>
+          {ritmo != null ? `${fmt.number(ritmo)}%` : ''}
+        </span>
       </div>
     </div>
   )
@@ -321,20 +225,16 @@ export function MetaContatoRetorno({
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
-          <p className="text-[12px] text-[var(--ink-ghost)] leading-relaxed">
-            Retorno = cliente contatado que comprou em até <strong className="font-medium text-[var(--ink-muted)]">{dados.janelaRetornoDias} dias</strong>.
-            {dados.diasUteis.mes > 0 && (
-              <> Metas do dia/semana derivadas dos <strong className="font-medium text-[var(--ink-muted)]">{dados.diasUteis.mes} dias úteis</strong> do mês.</>
-            )}
-            {semMeta && (onConfigurarMetas
-              ? ' Nenhuma meta definida ainda — use Configurar metas.'
-              : ' Nenhuma meta definida para este mês.')}
-          </p>
+        <div className="flex flex-col gap-2">
+          {semMeta && (
+            <p className="text-[12px] text-[var(--ink-ghost)]">
+              Nenhuma meta neste mês.{onConfigurarMetas ? ' Use Configurar metas.' : ''}
+            </p>
+          )}
 
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-2">
             {lojas.map(l => (
-              <CardLoja key={l.codigoFilial} l={l} periodo={periodo} v={v} />
+              <CardLoja key={l.codigoFilial} l={l} v={v} />
             ))}
           </div>
 

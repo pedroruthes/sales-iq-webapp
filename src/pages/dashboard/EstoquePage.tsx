@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { BarChart3, RefreshCw, Package, Lightbulb, AlertTriangle, XCircle, Layers, Store } from 'lucide-react'
-import { DashboardLayout, isEscopoGrupo } from '@/components/layout'
+import { BarChart3, RefreshCw, Package, Lightbulb, AlertTriangle, XCircle } from 'lucide-react'
+import { DashboardLayout } from '@/components/layout'
 import { ErrorBox, FiltroBar, KPICard, SectionTitle, Card, Badge, type Periodo } from '@/components/ui'
+import { Paginacao } from '@/components/Paginacao'
 import { CurvaABCTabela }         from '@/features/estoque/components/CurvaABCTabela'
 import { GiroChart }              from '@/features/estoque/components/GiroChart'
 import { ParadosComEstoque }      from '@/features/estoque/components/ParadosComEstoque'
@@ -26,14 +27,15 @@ const ABAS: { id: Aba; label: string; icon: any }[] = [
 
 export default function EstoquePage() {
   const { isLoading: lFiliais } = useFiliais()
-  const { filiaisAtivas, codigoEscopo } = useFiliaisAtivas()
+  const { filiaisAtivas } = useFiliaisAtivas()
   const [periodo,    setPeriodo]    = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
   const [abaAtiva,   setAbaAtiva]   = useState<Aba>('abc')
   const [diasParado, setDiasParado] = useState(60)
-  const [visaoConsolidada, setVisaoConsolidada] = useState(true)
+  const [paginaGiro, setPaginaGiro] = useState(1)
 
-  const filiaisQuery    = filiaisAtivas
-  const mostrarToggle   = (!codigoEscopo || isEscopoGrupo(codigoEscopo)) && filiaisQuery.length > 1
+  const filiaisQuery = filiaisAtivas
+  /** Grupo (várias lojas) soma o estoque; uma loja mostra só ela. */
+  const consolidado = filiaisQuery.length > 1
 
 
   // Carrega só o necessário: KPIs + aba ativa (insights puxa o restante sob demanda).
@@ -41,8 +43,6 @@ export default function EstoquePage() {
   const loadGiro     = abaAtiva === 'giro' || abaAtiva === 'insights'
   const loadParados  = abaAtiva === 'parados' || abaAtiva === 'insights'
   const loadRuptura  = abaAtiva === 'ruptura' || abaAtiva === 'insights'
-  const consolidado  = mostrarToggle ? visaoConsolidada : undefined
-
   const { data: resumo, isFetching: fetchingResumo } = useResumoEstoque(
     filiaisQuery, periodo.inicio, periodo.fim
   )
@@ -76,18 +76,10 @@ export default function EstoquePage() {
 
   if (error) return <DashboardLayout titulo="Estoque"><ErrorBox /></DashboardLayout>
 
-  // Quando "por loja": dados brutos. Quando "consolidado": agrupa por produto somando estoque
-  const abcProcessado = (() => {
-    if (!abc) return []
-    if (!mostrarToggle || visaoConsolidada) return abc
-    // Por loja: retorna como está (cada linha já é por produto+filial da query)
-    return abc
-  })()
-
-  const curvaA    = abcProcessado?.filter((d: any) => d.curva === 'A').length ?? 0
-  const curvaB    = abcProcessado?.filter((d: any) => d.curva === 'B').length ?? 0
-  const curvaC    = abcProcessado?.filter((d: any) => d.curva === 'C').length ?? 0
-  const fatTotal  = abcProcessado?.reduce((a: number, d: any) => a + d.faturamento, 0) ?? 0
+  const abcLista  = abc ?? []
+  const curvaA    = abcLista.filter((d: any) => d.curva === 'A').length
+  const curvaB    = abcLista.filter((d: any) => d.curva === 'B').length
+  const curvaC    = abcLista.filter((d: any) => d.curva === 'C').length
   const giroMedio = giro?.length
     ? Math.round(giro.reduce((a: number, g: any) => a + g.giroMensal, 0) / giro.length)
     : 0
@@ -168,44 +160,17 @@ export default function EstoquePage() {
         <FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />
       }
     >
-      {/* Toggle visão consolidada vs por loja — só aparece em "Todas as lojas" */}
-      {mostrarToggle && (
-        <div className="flex items-start gap-3 bg-[var(--bg-subtle)] border border-[var(--border)] rounded-xl p-3">
-          <div className="flex gap-1 shrink-0 bg-[var(--surface)] border border-[var(--border)] rounded-lg p-0.5">
-            <button onClick={() => setVisaoConsolidada(true)}
-              className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-medium transition-all',
-                visaoConsolidada ? 'bg-[var(--acc)] text-white shadow-sm' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
-              <Layers className="w-3.5 h-3.5" />
-              Consolidada
-            </button>
-            <button onClick={() => setVisaoConsolidada(false)}
-              className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-medium transition-all',
-                !visaoConsolidada ? 'bg-[var(--acc)] text-white shadow-sm' : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]')}>
-              <Store className="w-3.5 h-3.5" />
-              Por loja
-            </button>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            {visaoConsolidada ? (
-              <>
-                <span className="text-[11px] font-medium text-[var(--ink)]">Visão consolidada — estoque somado de todas as lojas</span>
-                <span className="text-[10px] text-[var(--ink-ghost)]">Cada produto aparece uma vez com o estoque total somado entre as lojas. Ideal para entender o mix geral do grupo.</span>
-              </>
-            ) : (
-              <>
-                <span className="text-[11px] font-medium text-[var(--ink)]">Visão por loja — cada loja individualmente</span>
-                <span className="text-[10px] text-[var(--ink-ghost)]">O mesmo produto pode aparecer várias vezes, uma por loja. Ideal para identificar diferenças de estoque entre lojas.</span>
-              </>
-            )}
-          </div>
-        </div>
+      {consolidado && (
+        <p className="text-[13px] text-[var(--ink-ghost)] -mt-1">
+          Estoque somado das lojas do grupo. Com uma loja selecionada, a tela mostra só ela.
+        </p>
       )}
 
       {/* KPIs — 6 cards incluindo resumo real */}
       <div className="grid grid-cols-4 xl:grid-cols-8 gap-3">
         <KPICard label="Valor em estoque"  valor={resumo?.valorEstoque ?? 0} formato="moeda" destaque="primary" />
         <KPICard label="Peças em estoque"  valor={resumo?.pecasEstoque ?? 0} formato="numero" destaque="neutral" />
-        <KPICard label="SKUs com estoque"  valor={resumo?.totalSkus ?? abcProcessado?.length ?? 0} formato="numero" destaque="primary" />
+        <KPICard label="SKUs com estoque"  valor={resumo?.totalSkus ?? abcLista.length} formato="numero" destaque="primary" />
         <KPICard label="Curva A"           valor={curvaA}  formato="numero" destaque="success" />
         <KPICard label="Curva B"           valor={curvaB}  formato="numero" destaque="warn" />
         <KPICard label="Curva C"           valor={curvaC}  formato="numero" destaque="neutral" />
@@ -243,7 +208,7 @@ export default function EstoquePage() {
 
       {/* Conteúdo das abas */}
       {abaAtiva === 'abc' && (
-        <CurvaABCTabela dados={abcProcessado ?? []} />
+        <CurvaABCTabela dados={abcLista} />
       )}
 
       {abaAtiva === 'giro' && (
@@ -261,9 +226,9 @@ export default function EstoquePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(giro as any[] ?? []).slice(0, 12).map((g: any, i: number) => (
+                  {((giro as any[] | undefined) ?? []).slice((paginaGiro - 1) * 10, paginaGiro * 10).map((g: any, i: number) => (
                     <tr key={g.GRUPO_PRODUTO} className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg-subtle)]">
-                      <td className="px-2 py-2 text-[10px] text-[var(--ink-ghost)]">{i+1}</td>
+                      <td className="px-2 py-2 text-[10px] text-[var(--ink-ghost)]">{(paginaGiro - 1) * 10 + i + 1}</td>
                       <td className="px-2 py-2 text-[11px] font-medium text-[var(--ink)]">{g.GRUPO_PRODUTO}</td>
                       <td className="px-2 py-2 text-right text-[11px] text-[var(--acc)] font-medium">{fmt.currencyShort(g.faturamento)}</td>
                       <td className="px-2 py-2 text-right text-[10px] text-[var(--ink-muted)]">{fmt.number(g.qtdVendida,0)}</td>
@@ -281,6 +246,14 @@ export default function EstoquePage() {
                 </tbody>
               </table>
             </div>
+            <Paginacao
+              total={(giro as any[] | undefined)?.length ?? 0}
+              page={paginaGiro}
+              pageSize={10}
+              onPage={setPaginaGiro}
+              hideIfSinglePage
+              noun={{ singular: 'grupo', plural: 'grupos' }}
+            />
           </Card>
 
         {/* Painel explicativo — Cobertura */}

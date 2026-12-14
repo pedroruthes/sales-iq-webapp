@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useRouter } from '@/lib/navigation'
 import { useQuery } from '@tanstack/react-query'
 import axios from 'axios'
-import { fmt, cn, formatDate } from '@/lib/utils'
+import { fmt, formatDate } from '@/lib/utils'
 import { KPIsFilial } from '@/types'
 import { calcularPeriodoAnterior, TipoComparacao } from '@/lib/comparacao'
 import { num } from '@/lib/num'
@@ -180,82 +180,77 @@ export function CardIA({ kpis, filiais, periodoInicio, periodoFim }: Props) {
   const insights = gerarInsights(kpis, comparativo ?? [])
   const projecoes = calcularProjecoes(kpis)
 
+  const principal = insights[0]
+  const apoio = insights.slice(1)
+
   return (
     <div className="bg-gradient-to-br from-[var(--acc-pale)] to-white border border-[var(--acc-border)] rounded-[14px] p-3.5 shadow-[var(--shadow-card)]">
-      <div className="flex items-center gap-2 mb-2.5">
+      <div className="flex items-center gap-2 mb-3">
         <div className="w-6 h-6 rounded-lg bg-[var(--acc)] flex items-center justify-center shrink-0">
           <Sparkles className="w-3 h-3 text-white" />
         </div>
-        <span className="text-[12px] font-medium text-[var(--acc)] flex-1">Inteligência de resultados</span>
-        <span className="text-[10px] text-[var(--ink-ghost)] truncate max-w-[90px]" title={periodoAnt.label}>
-          {periodoAnt.label}
-        </span>
+        <span className="text-[13px] font-medium text-[var(--acc)] flex-1">Inteligência de resultados</span>
+        <select
+          value={tipoComp}
+          onChange={(e) => setTipoComp(e.target.value as TipoComparacao)}
+          title={periodoAnt.label}
+          className="h-7 max-w-[132px] truncate rounded-lg border border-[var(--acc-border)] bg-white/80 px-2 text-[11px] text-[var(--ink-muted)] focus:outline-none focus:border-[var(--acc)]"
+        >
+          {TIPOS.map((t) => (
+            <option key={t.key} value={t.key}>{t.labelCurto}</option>
+          ))}
+        </select>
       </div>
 
-      <div className="flex items-center gap-1 bg-[var(--bg-subtle)] rounded-lg p-0.5 mb-2.5">
-        {TIPOS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTipoComp(t.key)}
-            title={t.label}
-            className={cn(
-              'flex-1 py-0.5 px-1.5 rounded-md text-[11px] font-medium transition-all truncate',
-              tipoComp === t.key
-                ? 'bg-[var(--surface)] text-[var(--acc)] shadow-[var(--shadow-card)]'
-                : 'text-[var(--ink-ghost)] hover:text-[var(--ink-muted)]'
-            )}
-          >
-            {t.labelCurto}
-          </button>
-        ))}
-      </div>
+      {principal && (
+        <button
+          type="button"
+          onClick={() => abrirNaIA(principal.acoes[0]?.prompt ?? principal.texto)}
+          className="w-full text-left rounded-xl bg-white/70 border border-[var(--acc-border)] px-3 py-2.5 hover:bg-white transition-colors"
+        >
+          <div className="flex items-start gap-2">
+            {principal.tipo === 'critico'
+              ? <AlertTriangle className="w-4 h-4 text-[var(--danger)] shrink-0 mt-0.5" />
+              : principal.tipo === 'alerta'
+                ? <TrendingDown className="w-4 h-4 text-[var(--warn)] shrink-0 mt-0.5" />
+                : <CheckCircle className="w-4 h-4 text-[var(--success)] shrink-0 mt-0.5" />}
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-medium text-[var(--ink)] leading-snug">{principal.texto}</p>
+              <span className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-[var(--acc)]">
+                {principal.acoes[0]?.label ?? 'Abrir na IA'}
+                <ArrowUpRight className="w-3 h-3" />
+              </span>
+            </div>
+          </div>
+        </button>
+      )}
 
-      <div className="flex flex-col gap-1.5 mb-2.5">
-        {insights.map((ins, i) => (
-          <div key={i} className="flex items-start gap-1.5">
-            {ins.tipo === 'critico'
-              ? <AlertTriangle className="w-3 h-3 text-[var(--danger)] shrink-0 mt-0.5" />
-              : ins.tipo === 'alerta'
-                ? <TrendingDown className="w-3 h-3 text-[var(--warn)] shrink-0 mt-0.5" />
-                : <CheckCircle className="w-3 h-3 text-[var(--success)] shrink-0 mt-0.5" />}
-            <p className="text-[12px] text-[var(--ink-muted)] leading-snug">{ins.texto}</p>
-          </div>
-        ))}
-      </div>
-
-      {projecoes.length > 0 && (
-        <div className="mb-2.5 border-t border-[var(--acc-border)] pt-2">
-          <div className="text-[10px] text-[var(--acc)] uppercase tracking-wider font-medium mb-1.5 flex items-center gap-1">
-            <Target className="w-2.5 h-2.5" />
-            Potencial
-          </div>
-          <div className="flex flex-col gap-1">
-            {projecoes.map((p, i) => (
-              <div key={i} className="flex items-center justify-between rounded-lg px-2 py-1.5 bg-green-50 border border-green-100">
-                <span className="text-[11px] font-medium text-[var(--ink)] truncate">{p.titulo}</span>
-                <span className="text-[11px] font-semibold text-[var(--success)] shrink-0 ml-2">
-                  +{fmt.currencyShort(p.ganho)}
-                </span>
-              </div>
-            ))}
-          </div>
+      {apoio.length > 0 && (
+        <div className="mt-2 flex flex-col gap-1.5">
+          {apoio.map((ins, i) => (
+            <p key={i} className="text-[12px] text-[var(--ink-muted)] leading-snug pl-1">
+              {ins.texto}
+            </p>
+          ))}
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1">
-        {insights.flatMap((ins) => ins.acoes).slice(0, 3).map((acao, i) => (
-          <button
-            key={i}
-            type="button"
-            onClick={() => abrirNaIA(acao.prompt)}
-            className="flex items-center gap-0.5 text-[11px] bg-[var(--surface)] border border-[var(--acc-border)] hover:bg-[var(--acc-pale)] rounded-md px-2 py-0.5 text-[var(--acc)] transition-colors font-medium"
-          >
-            {acao.label}
-            <ArrowUpRight className="w-2.5 h-2.5" />
-          </button>
-        ))}
-      </div>
+      {projecoes.length > 0 && (
+        <div className="mt-3 pt-2.5 border-t border-[var(--acc-border)] flex flex-col gap-1">
+          <div className="text-[10px] text-[var(--acc)] uppercase tracking-wider font-medium flex items-center gap-1">
+            <Target className="w-2.5 h-2.5" />
+            Se melhorar
+          </div>
+          {projecoes.map((p, i) => (
+            <div key={i} className="flex items-center justify-between gap-2 text-[12px]">
+              <span className="text-[var(--ink-muted)] truncate">{p.titulo}</span>
+              <span className="font-semibold text-[var(--success)] tabular-nums shrink-0">
+                +{fmt.currencyShort(p.ganho)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

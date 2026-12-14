@@ -27,7 +27,6 @@ export const MODULOS_PERM = [
   { id: 'vendedores',   label: 'Vendedores',           grupo: 'Análises',      rota: '/dashboard/vendedores',  menu: 'Vendedores' },
   { id: 'indicadores',  label: 'Indicadores',          grupo: 'Administração', rota: '/dashboard/indicadores', menu: 'Indicadores' },
   { id: 'ia',           label: 'IA & Insights',        grupo: 'Inteligência',  rota: '/dashboard/ia',          menu: 'IA & Insights' },
-  { id: 'curva_abc',    label: 'Curva ABC',            grupo: 'Inteligência',  rota: '/dashboard/curva-abc',   menu: 'Curva ABC' },
   { id: 'score',        label: 'Score',                grupo: 'Performance',   rota: '/dashboard/score',       menu: 'Score' },
   { id: 'lista_vez',    label: 'Lista da Vez',         grupo: 'Performance',   rota: '/dashboard/lista-vez',   menu: 'Lista da Vez' },
   { id: 'gamificacao',  label: 'Gamificação',          grupo: 'Performance',   rota: '/dashboard/gamificacao', menu: 'Gamificação' },
@@ -91,7 +90,7 @@ export const DEFAULTS: Record<string, Record<string, AcoesModulo>> = {
     return [m.id, V(true, false, false, false)]
   })),
   vendedora: Object.fromEntries(MODULOS_PERM.map((m) => {
-    if (['dashboard', 'vendas', 'estoque', 'crm', 'curva_abc', 'gamificacao', 'score'].includes(m.id))
+    if (['dashboard', 'vendas', 'estoque', 'crm', 'gamificacao', 'score'].includes(m.id))
       return [m.id, soLeitura()]
     if (m.id === 'diario' || m.id === 'lista_vez') return [m.id, V(true, true, true, false)]
     return [m.id, semAcesso()]

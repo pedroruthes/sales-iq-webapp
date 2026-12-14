@@ -6,12 +6,12 @@ import {
   TrendingUp, TrendingDown, Calendar, AlertTriangle
 } from 'lucide-react'
 import { DashboardLayout }  from '@/components/layout'
-import { Card, SectionTitle, FiltroBar, Button, type Periodo } from '@/components/ui'
+import { Card, SectionTitle, Button } from '@/components/ui'
 import { useContentLoading, useCurrentUser } from '@/hooks/useSession'
 import { useFiliais }       from '@/hooks/useFiliais'
 import { useFiliaisAtivas } from '@/hooks/useFiliaisAtivas'
 import { CATEGORIAS, IMPACTOS, GRUPOS_CATEGORIA, type EntradaDiario } from '@/lib/diario-constantes'
-import { getMesAtual, fmt, cn } from '@/lib/utils'
+import { fmt, cn } from '@/lib/utils'
 import axios from 'axios'
 
 const COR_CATEGORIA = Object.fromEntries(CATEGORIAS.map(c => [c.value, c.cor]))
@@ -25,7 +25,6 @@ export default function DiarioPage() {
   const { data: filiais, isLoading: lFiliais } = useFiliais()
   const { filiaisAtivas } = useFiliaisAtivas()
 
-  const [periodo,      setPeriodo]      = useState<Periodo>({ label: 'Mês atual', ...getMesAtual() })
   const [catFiltro,    setCatFiltro]    = useState<string>('todas')
   const [entradas,     setEntradas]     = useState<EntradaDiario[]>([])
   const [loading,      setLoading]      = useState(true)
@@ -54,8 +53,8 @@ export default function DiarioPage() {
     setLoading(true)
     try {
       const params: any = {
-        inicio: format(periodo.inicio, 'yyyy-MM-dd'),
-        fim:    format(periodo.fim,    'yyyy-MM-dd'),
+        inicio: '2018-01-01',
+        fim:    format(new Date(new Date().getFullYear() + 1, 11, 31), 'yyyy-MM-dd'),
       }
       if (filiaisAtivas.length === 1) params.filial = filiaisAtivas[0]
       if (catFiltro !== 'todas')    params.categoria = catFiltro
@@ -64,7 +63,7 @@ export default function DiarioPage() {
       setEntradas((data.data ?? []).filter((e: EntradaDiario) => escopo.has(e.CODIGO_FILIAL.trim())))
     } catch {}
     setLoading(false)
-  }, [periodo, filiaisAtivas.join(','), catFiltro])
+  }, [filiaisAtivas.join(','), catFiltro])
 
   useEffect(() => { carregarEntradas() }, [carregarEntradas])
 
@@ -190,8 +189,6 @@ export default function DiarioPage() {
               </optgroup>
             ))}
           </select>
-
-          <FiltroBar periodo={periodo} onPeriodoChange={setPeriodo} />
 
           {entradas.length > 0 && (
             <Button variant="secondary" size="lg" onClick={gerarInsight} disabled={gerandoIA} loading={gerandoIA}>
@@ -373,7 +370,7 @@ export default function DiarioPage() {
         {datas.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
             <BookOpen className="w-10 h-10 text-[var(--ink-ghost)] opacity-30" />
-            <p className="text-[13px] text-[var(--ink-ghost)]">Nenhuma anotação no período</p>
+            <p className="text-[13px] text-[var(--ink-ghost)]">Nenhuma anotação registrada</p>
             <button onClick={() => setMostraForm(true)}
               className="flex items-center gap-1.5 text-[13px] text-[var(--acc)] hover:underline">
               <Plus className="w-3.5 h-3.5" /> Fazer a primeira anotação
@@ -381,15 +378,20 @@ export default function DiarioPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-1">
-            {datas.map(data => {
+            {datas.map((data, idx) => {
               const itens = porData[data]
               const dtObj = parseISO(data)
               const diaSemana = format(dtObj, 'EEEE', { locale: ptBR })
               const dataFormatada = format(dtObj, "dd 'de' MMMM", { locale: ptBR })
               const isHoje = data === format(new Date(), 'yyyy-MM-dd')
+              const mes = format(dtObj, 'MMMM yyyy', { locale: ptBR })
+              const mesAnterior = idx > 0 ? format(parseISO(datas[idx - 1]), 'MMMM yyyy', { locale: ptBR }) : ''
 
               return (
                 <div key={data}>
+                  {mes !== mesAnterior && (
+                    <h3 className="text-[15px] font-semibold text-[var(--ink)] capitalize pt-3 pb-1">{mes}</h3>
+                  )}
                   {/* Cabeçalho do dia */}
                   <div className="flex items-center gap-3 py-2 sticky top-0 bg-[var(--bg-page)] z-10">
                     <div className={cn('text-[12px] font-medium uppercase tracking-wide',

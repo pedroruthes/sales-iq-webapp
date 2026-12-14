@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { AlertTriangle, Package } from 'lucide-react'
 import { Card, SectionTitle, Badge } from '@/components/ui'
+import { Paginacao } from '@/components/Paginacao'
 import { fmt, cn } from '@/lib/utils'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -19,7 +21,17 @@ interface Item {
 
 export function ParadosComEstoque({ dados }: { dados: Item[] }) {
   const [filtros, setFiltros] = useEstoqueFiltros()
+  const [pagina, setPagina] = useState(1)
+  const [porPagina, setPorPagina] = useState(25)
   const filtrados = filtrarEstoqueItems(dados, filtros)
+  const filtroKey = `${dados.length}|${filtros.busca}|${filtros.cor}|${filtros.grupo}|${filtros.tamanhos.join(',')}`
+  const [chaveVista, setChaveVista] = useState(filtroKey)
+  if (filtroKey !== chaveVista) {
+    setChaveVista(filtroKey)
+    setPagina(1)
+  }
+  const paginaAtual = filtroKey === chaveVista ? pagina : 1
+  const paginaItens = filtrados.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina)
   const valorTotal = filtrados.reduce((a, d) => a + d.valorEstoque, 0)
   const qtdSkus = filtrados.length
 
@@ -61,7 +73,7 @@ export function ParadosComEstoque({ dados }: { dados: Item[] }) {
             </tr>
           </thead>
           <tbody>
-            {filtrados.slice(0, 80).map((item) => {
+            {paginaItens.map((item) => {
               const faixa = item.diasParado >= 180 ? 'danger' : item.diasParado >= 90 ? 'warn' : 'neutral'
               const corLabel = item.DESC_COR_PRODUTO || item.COR_PRODUTO || '—'
               return (
@@ -113,8 +125,16 @@ export function ParadosComEstoque({ dados }: { dados: Item[] }) {
               </tr>
             )}
           </tbody>
-        </table>
-      </div>
+          </table>
+        </div>
+      <Paginacao
+        total={filtrados.length}
+        page={paginaAtual}
+        pageSize={porPagina}
+        onPage={setPagina}
+        onPageSize={(n) => { setPorPagina(n); setPagina(1) }}
+        noun={{ singular: 'produto', plural: 'produtos' }}
+      />
     </Card>
   )
 }

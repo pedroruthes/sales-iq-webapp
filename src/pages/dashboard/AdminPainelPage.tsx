@@ -124,6 +124,7 @@ export default function AdminPainelPage() {
         </div>
       )}
 
+      <div className="text-[13px] font-medium text-[var(--ink)]">Clientes</div>
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
         <KPICard label="Grupos ativos" valor={resumo?.gruposAtivos ?? 0} formato="numero" destaque="primary" />
         <KPICard label="Lojas vinculadas" valor={resumo?.lojasVinculadas ?? 0} formato="numero" />
@@ -143,6 +144,7 @@ export default function AdminPainelPage() {
         <KPICard label="MRR estimado" valor={resumo?.mrrEstimado ?? 0} formato="moeda" destaque="primary" />
       </div>
 
+      <div className="text-[13px] font-medium text-[var(--ink)]">Sincronização</div>
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
         <KPICard label="Sync OK" valor={resumo?.syncOk ?? 0} formato="numero" destaque="success" />
         <KPICard

@@ -237,7 +237,7 @@ export default function LicencasPage() {
     return (
       <DashboardLayout
         titulo="Licenças"
-        subtitulo="Gestão de clientes, capacidade e renovações"
+        subtitulo="Quem está ativo, quem vence em breve e a receita do mês"
         loading
       >
         {null}
@@ -250,7 +250,7 @@ export default function LicencasPage() {
   return (
     <DashboardLayout
       titulo="Licenças"
-      subtitulo="Gestão de clientes, capacidade e renovações"
+      subtitulo="Quem está ativo, quem vence em breve e a receita do mês"
       loading={loading && licencas.length === 0}
       actions={
         <Button variant="primary" size="lg" onClick={abrirNova}>
